@@ -20,31 +20,15 @@ jobs:
 
       - name: Verify index.html syntax & prepare www folder
         run: |
-          if [ ! -f "index.html" ]; then
-            echo "ERROR: Khong tim thay file index.html o thu muc goc!"
-            exit 1
-          fi
-          if ! grep -q "</html>" index.html; then
-            echo "ERROR: File index.html bi cat cut, thieu the dong </html>!"
-            exit 1
-          fi
+          test -f index.html
+          grep -q "</html>" index.html
           node -e '
             const fs = require("fs");
             const html = fs.readFileSync("index.html", "utf8");
             const m = html.match(/<script>([\s\S]*?)<\/script>/);
-            if (!m) {
-              console.error("ERROR: Khong tim thay the <script> trong index.html!");
-              process.exit(1);
-            }
+            if (!m) process.exit(1);
             new Function(m[1]);
-            const has4Skills = html.includes("renderLesson4SkillsCard");
-            const totalQuizzes = (html.match(/"quizId":/g) || []).length;
-            const totalRoadmap = (html.match(/"lessonId":/g) || []).length;
-            console.log("OK: Cu phap JS hop le!");
-            console.log("Luyen 4 ky nang theo buoi:", has4Skills, "| Tong Quiz:", totalQuizzes, "| Tong lessonId:", totalRoadmap);
-            if (!has4Skills) {
-              console.warn("WARNING: Chua thay tinh nang renderLesson4SkillsCard. Kiem tra lai ban index.html moi nhat!");
-            }
+            console.log("OK JS syntax | 4-skills:", html.includes("renderLesson4SkillsCard"));
           '
           mkdir -p www
           cp index.html www/index.html
@@ -66,9 +50,40 @@ jobs:
               }
             }, null, 2));
           '
-          cat capacitor.config.json
 
       - name: Add iOS platform, set permissions & sync assets
         run: |
           npx cap add ios || true
-          if [ ! -f "ios
+          test -f ios/App/Podfile
+          plutil -replace NSMicrophoneUsageDescription -string "App needs microphone access for VSTEP Speaking." ios/App/App/Info.plist
+          plutil -replace NSSpeechRecognitionUsageDescription -string "App needs speech recognition for VSTEP Speaking." ios/App/App/Info.plist
+          npx cap copy ios
+          grep -q "</html>" ios/App/App/public/index.html
+          ls -lh ios/App/App/public/index.html
+
+      - name: Build Unsigned iOS App
+        run: |
+          xcodebuild \
+            -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            IPHONEOS_DEPLOYMENT_TARGET=14.0 \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_IDENTITY="" \
+            build
+
+      - name: Package Unsigned IPA
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -r VSTEP-B1-AllInOne-Unsigned.ipa Payload
+          ls -lh VSTEP-B1-AllInOne-Unsigned.ipa
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VSTEP-B1-AllInOne-Unsigned-IPA
+          path: VSTEP-B1-AllInOne-Unsigned.ipa
