@@ -1,0 +1,74 @@
+name: Build VSTEP B1 All-in-One iOS IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Verify index.html syntax & prepare www folder
+        run: |
+          if [ ! -f "index.html" ]; then
+            echo "ERROR: Khong tim thay file index.html o thu muc goc!"
+            exit 1
+          fi
+          if ! grep -q "</html>" index.html; then
+            echo "ERROR: File index.html bi cat cut, thieu the dong </html>!"
+            exit 1
+          fi
+          node -e '
+            const fs = require("fs");
+            const html = fs.readFileSync("index.html", "utf8");
+            const m = html.match(/<script>([\s\S]*?)<\/script>/);
+            if (!m) {
+              console.error("ERROR: Khong tim thay the <script> trong index.html!");
+              process.exit(1);
+            }
+            new Function(m[1]);
+            const has4Skills = html.includes("renderLesson4SkillsCard");
+            const totalQuizzes = (html.match(/"quizId":/g) || []).length;
+            const totalRoadmap = (html.match(/"lessonId":/g) || []).length;
+            console.log("OK: Cu phap JS hop le!");
+            console.log("Luyen 4 ky nang theo buoi:", has4Skills, "| Tong Quiz:", totalQuizzes, "| Tong lessonId:", totalRoadmap);
+            if (!has4Skills) {
+              console.warn("WARNING: Chua thay tinh nang renderLesson4SkillsCard. Kiem tra lai ban index.html moi nhat!");
+            }
+          '
+          mkdir -p www
+          cp index.html www/index.html
+          ls -lh www/index.html
+
+      - name: Initialize Capacitor (Pinned v6)
+        run: |
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/ios@6
+          node -e '
+            const fs = require("fs");
+            fs.writeFileSync("capacitor.config.json", JSON.stringify({
+              appId: "com.vstep.b1master",
+              appName: "VSTEP B1",
+              webDir: "www",
+              ios: {
+                contentInset: "never",
+                limitsNavigationsToAppBoundDomains: false
+              }
+            }, null, 2));
+          '
+          cat capacitor.config.json
+
+      - name: Add iOS platform, set permissions & sync assets
+        run: |
+          npx cap add ios || true
+          if [ ! -f "ios
