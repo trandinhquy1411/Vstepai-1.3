@@ -618,6 +618,20 @@
     </div>
   </div>
 
+  <!-- MODAL NẠP BÀI HỌC TỪ SCRIPT & XUẤT FILE INDEX.HTML -->
+  <div id="lessonImportModal" class="modal-bg" onclick="if(event.target===this) closeLessonImportModal()">
+    <div class="modal-sheet">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <div>
+          <h3 style="font-size:16px; font-weight:800;">📥 Nạp bài học & Xuất Index.html</h3>
+          <div style="font-size:11.5px; color:var(--muted);">Nạp thẳng trên điện thoại • Xuất bản HTML đủ buổi dùng mọi máy</div>
+        </div>
+        <button class="icon-btn" onclick="closeLessonImportModal()">✕</button>
+      </div>
+      <div id="lessonImportModalBody"></div>
+    </div>
+  </div>
+
   <!-- MODAL XEM NHANH LỘ TRÌNH 40 BUỔI -->
   <div id="roadmapModal" class="modal-bg" onclick="if(event.target===this) closeRoadmapModal()">
     <div class="modal-sheet">
@@ -1391,6 +1405,7 @@
     // =========================================================================
     // 2. DỮ LIỆU BÀI HỌC CHUYÊN SÂU + ĐỦ 20 CÂU QUIZ/BUỔI (DÁN NỐI TẠI ĐÂY)
     // =========================================================================
+    // === VSTEP_LESSONS_DATA_START ===
     const LESSONS_DATA = [
 {
   "lessonId": "lesson_01",
@@ -5654,55 +5669,7 @@
       // Tài liệu: 01. Reading.pptx (Slide 1–23 (Tổng quan, Bảng điểm, Các dạng câu hỏi & Ví dụ 1–3)) | Review 2. updt.pdf (Trang 13–28 (Phân bổ thời gian 35'-20'-5' & Tone giọng))
       //  [Dán Buổi 9 — hoặc dán gộp cặp Buổi 9 & 10 — ngay dưới đây]
       // -------------------------------------------------------------------------
-,
-{
-  "lessonId": "lesson_09",
-  "num": 9,
-  "week": 3,
-  "phase": "Giai đoạn 2: Chiến thuật & Khung mẫu B1",
-  "skill": "Reading Strategy",
-  "duration": "110 phút",
-  "title": "Buổi 9: Reading Chiến thuật 1 – Phân bổ giờ & Câu hỏi Ý chính/Tone",
-  "refs": [
-    {
-      "file": "01. Reading.pptx",
-      "part": "Slide 1–23 (Tổng quan, Bảng điểm, Các dạng câu hỏi & Ví dụ 1–3)"
-    },
-    {
-      "file": "Review 2. updt.pdf",
-      "part": "Trang 13–28 (Phân bổ thời gian 35'-20'-5' & Tone giọng)"
-    }
-  ],
-  "quickPoints": [
-    "Cấu trúc Reading VSTEP: 60 phút – 4 bài đọc – 40 câu trắc nghiệm (10 câu/bài). Mục tiêu B1 (4.0 điểm) chỉ cần đúng 15–16/40 câu; B2 (6.0) cần 23–24/40 câu.",
-    "Chiến thuật phân bổ thời gian 35'–20'–5': Dành 32–35 phút làm thật chắc Passage 1 & 2 (20 câu dễ, mục tiêu ăn 12–15 câu); 20–23 phút làm Passage 3 & 4 (ưu tiên câu quy chiếu, từ vựng, số/tên riêng); 5 phút cuối tô kín mọi câu còn trống.",
-    "Quy tắc Vàng cho câu hỏi Ý chính (Main Idea / Best Title): LUÔN LÀM CUỐI CÙNG sau khi đã làm hết các câu chi tiết của bài đó để hiểu trọn nội dung mà không tốn thời gian đọc lại.",
-    "Cách định vị Ý chính: Đọc kỹ câu đầu đoạn 1 (hoặc câu cuối đoạn 1) kết hợp câu chủ đề (câu đầu tiên) của mỗi đoạn thân bài; loại ngay đáp án quá hẹp (chỉ nói 1 đoạn) hoặc quá rộng/sai thông tin.",
-    "Câu hỏi Bố cục (Organization) & Tone giọng (Tone/Attitude): Dựa vào từ nối để chốt bố cục (Time order / Cause-Effect / Compare-Contrast) và dựa vào tính từ cảm xúc để chốt Tone (Informative, Persuasive, Critical, Concerned)."
-  ],
-  "sections": [
-    {
-      "secId": "l09_s01",
-      "title": "1. Tổng quan Reading VSTEP, Bảng quy đổi điểm & Chiến thuật 35'–20'–5'",
-      "tag": "Chiến thuật giờ",
-      "formula": "60 phút = Passage 1 & 2 (32–35 phút: ăn chắc 12–15 câu) + Passage 3 & 4 (20–23 phút: nhặt 5–8 câu dễ) + 5 phút cuối (tô kín, không bỏ trống)",
-      "content": [
-        "Cấu trúc chuẩn: Bài thi Reading gồm 4 bài đọc (mỗi bài 400–500 từ, 10 câu hỏi), độ khó tăng dần từ Passage 1 (mức B1) đến Passage 4 (mức B2–C1). Không có điểm trừ khi chọn sai nên tuyệt đối không để trống bất kỳ câu nào.",
-        "Bảng quy đổi điểm mục tiêu: Đúng 15–16/40 câu = 4.0 (đạt chuẩn B1); Đúng 19–20/40 câu = 5.0 (B1+); Đúng 23–24/40 câu = 6.0 (B2). Hiểu rõ mức điểm này giúp bạn giữ tâm lý bình tĩnh: không cần hiểu 100% từ vựng học thuật ở bài 3–4 vẫn dư sức đỗ B1!",
-        "Chiến thuật 35'–20'–5' (Review 2 trang 13–14): (1) Dành 32–35 phút (~16–17 phút/bài) tập trung tối đa cho Passage 1 & 2 vì đây là 2 bài ngắn, từ vựng quen thuộc (đời sống, giáo dục, sức khỏe, du lịch); (2) Dành 20–23 phút cho Passage 3 & 4, KHÔNG đọc dịch từng chữ từ đầu đến cuối mà nhảy thẳng vào làm các câu dễ kiếm điểm trước (Reference, Vocabulary, câu có năm/tên riêng); (3) 5 phút cuối rà lại toàn bộ 40 câu và tô kín các câu chưa chắc chắn.",
-        "3 Kỹ thuật đọc cốt lõi: Skimming (đọc lướt câu đầu/cuối đoạn lấy ý chính), Scanning (quét mắt tìm từ khóa cứng như số, năm, tên riêng), và Elimination (loại trừ 2 đáp án sai rõ ràng để nâng tỷ lệ đúng từ 25% lên 50%)."
-      ],
-      "examples": [
-        {
-          "en": "Passage 1 (16 mins) + Passage 2 (17 mins) -> Target: 13–15 correct answers (already near B1 pass!).",
-          "vi": "Bài đọc 1 (16 phút) + Bài đọc 2 (17 phút) -> Mục tiêu: 13–15 câu đúng (đã gần chạm mốc đỗ B1!)."
-        },
-        {
-          "en": "Passage 3 & 4 (22 mins): Do Reference & Vocabulary questions first, then Detail questions with dates/names.",
-          "vi": "Bài đọc 3 & 4 (22 phút): Làm câu Quy chiếu & Từ vựng trước, sau đó làm câu Chi tiết có ngày tháng/tên riêng."
-        }
-      ],
-      "signals": "Trên giao diện máy tính VSTEP có đồng hồ đếm ngược 60:00 và bảng 40 ô số câu ở góc màn hình — luôn nhìn đồng hồ để không sa lầy quá 18 phút ở một bài đọc.",
+
 
       // -------------------------------------------------------------------------
       // >>> DAN_BUOI_10 <<< | lesson_10 | Quiz: l10_q01..l10_q20
@@ -5981,6 +5948,7 @@
 
       // === KẾT THÚC VÙNG DÁN THÊM ===
     ];
+    // === VSTEP_LESSONS_DATA_END ===
 
     // =========================================================================
     // 3. DỮ LIỆU MẪU PHÒNG THI THỬ (HOẠT ĐỘNG NGAY CẢ KHI OFFLINE)
@@ -6045,14 +6013,15 @@
     ];
 
     // =========================================================================
-    // 5. HỢP NHẤT DỮ LIỆU BUỔI HỌC (SAFE MERGE ROADMAP_PLAN + LESSONS_DATA)
+    // 5. HỢP NHẤT DỮ LIỆU BUỔI HỌC (SAFE MERGE ROADMAP_PLAN + LESSONS_DATA + NẠP TRONG APP)
     // =========================================================================
-    function getMergedLessons() {
+    function getMergedLessons(customMap) {
       const map = {};
       const order = [];
       ROADMAP_PLAN.forEach(function(r) {
         map[r.lessonId] = Object.assign({
           hasFullContent: false,
+          isCustomImported: false,
           quickPoints: [],
           sections: [],
           vocab: [],
@@ -6063,14 +6032,35 @@
       });
       LESSONS_DATA.forEach(function(full) {
         if (!full || !full.lessonId) return;
-        const merged = Object.assign({}, map[full.lessonId] || {}, full, { hasFullContent: true });
+        const merged = Object.assign({}, map[full.lessonId] || {}, full, {
+          hasFullContent: true,
+          isCustomImported: false
+        });
         map[full.lessonId] = merged;
         if (order.indexOf(full.lessonId) === -1) order.push(full.lessonId);
       });
+      if (customMap && typeof customMap === "object") {
+        Object.keys(customMap).forEach(function(k) {
+          const full = customMap[k];
+          if (!full || !full.lessonId) return;
+          const base = map[full.lessonId] || {};
+          const merged = Object.assign({}, base, full, {
+            refs: (Array.isArray(full.refs) && full.refs.length) ? full.refs : (base.refs || []),
+            hasFullContent: true,
+            isCustomImported: true
+          });
+          map[full.lessonId] = merged;
+          if (order.indexOf(full.lessonId) === -1) order.push(full.lessonId);
+        });
+      }
       return order.map(function(id) { return map[id]; });
     }
 
-    const ALL_LESSONS = getMergedLessons();
+    let ALL_LESSONS = getMergedLessons(null);
+
+    function rebuildAllLessons() {
+      ALL_LESSONS = getMergedLessons(typeof st === "object" && st ? st.customLessons : null);
+    }
 
     function getLessonById(lessonId) {
       return ALL_LESSONS.find(function(l) { return l.lessonId === lessonId; }) || ALL_LESSONS[0];
@@ -6180,6 +6170,7 @@
         aiQuizzes: [],              // [{ quizId, lessonId, type, q, o, a, e }]
         aiHistory: [],              // [{ date, skill, promptTitle, userText, feedback }]
         lessonSkillPractice: {},    // { lesson_01: { listening:{...}, speaking:{...}, reading:{...}, writing:{...} } }
+        customLessons: {},          // { lesson_09: {...}, lesson_10: {...} }
         xp: 0,
         streak: 0,
         bestStreak: 0,
@@ -6220,6 +6211,18 @@
           merged[k] = Object.assign({}, rawObj[k]);
         }
       });
+
+      // Safe merge customLessons (giữ các buổi đã nạp trên máy và gộp thêm từ bản sao lưu)
+      const baseCustom = (preserveLocalKey && typeof st === "object" && st && st.customLessons && typeof st.customLessons === "object")
+        ? Object.assign({}, st.customLessons)
+        : {};
+      if (rawObj.customLessons && typeof rawObj.customLessons === "object" && !Array.isArray(rawObj.customLessons)) {
+        Object.keys(rawObj.customLessons).forEach(function(k) {
+          const it = rawObj.customLessons[k];
+          if (it && typeof it === "object" && it.lessonId) baseCustom[it.lessonId] = it;
+        });
+      }
+      merged.customLessons = baseCustom;
 
       // Safe scheduleDates
       merged.scheduleDates = buildScheduleMap(merged.startDate);
@@ -6285,6 +6288,7 @@
     }
 
     let st = loadInitialState();
+    rebuildAllLessons();
 
     function save() {
       try {
@@ -7454,12 +7458,17 @@
           '</div>' +
           tipsHtml;
       } else {
+        const pairNum = lesson.num % 2 === 0 ? Math.max(5, lesson.num - 1) : lesson.num;
         deepContentHtml =
-          '<div class="card" style="text-align:center;padding:22px 16px;">' +
-            '<div style="font-size:32px;margin-bottom:6px;">📦</div>' +
-            '<h3 style="font-size:15.5px;margin-bottom:6px;">Buổi học trong lộ trình chuẩn – Sẵn sàng nối dữ liệu sâu</h3>' +
-            '<p style="font-size:13px;color:var(--muted);margin-bottom:12px;">Buổi này đã có sẵn thông tin đối chiếu tài liệu gốc ở trên. Bạn có thể dán dữ liệu chi tiết buổi này vào vùng <code>// === BẮT ĐẦU DÁN THÊM BUỔI HỌC TẠI ĐÂY ===</code> hoặc dùng Gia sư AI tạo Quiz luyện ngay.</p>' +
-            '<button class="btn btn-ai" onclick="openAiQuizGenForLesson(\'' + lesson.lessonId + '\')">✨ Dùng Gemini AI tạo Quiz cho buổi này</button>' +
+          '<div class="card" style="text-align:center;padding:20px 15px;">' +
+            '<div style="font-size:32px;margin-bottom:6px;">📥</div>' +
+            '<h3 style="font-size:15.5px;margin-bottom:6px;">Nạp nhanh nội dung buổi này ngay trong App</h3>' +
+            '<p style="font-size:12.5px;color:var(--muted);margin-bottom:12px;">Copy Prompt 2 → gửi sang Gemini chứa tài liệu gốc → dán đoạn script kết quả thẳng vào đây là học ngay, không cần sửa file HTML hay build lại .ipa.</p>' +
+            '<div class="btn-row" style="margin-bottom:8px;">' +
+              '<button class="btn btn-outline btn-sm" onclick="copyPrompt2ForPair(' + pairNum + ')">📋 Copy Prompt 2</button>' +
+              '<button class="btn btn-primary btn-sm" onclick="openLessonImportModal(' + lesson.num + ')">📥 Dán Script nạp ngay</button>' +
+            '</div>' +
+            '<button class="btn btn-ai btn-sm" onclick="openAiQuizGenForLesson(\'' + lesson.lessonId + '\')">✨ Hoặc dùng Gemini AI tạo Quiz nhanh</button>' +
           '</div>';
       }
 
@@ -7499,7 +7508,10 @@
         '<div class="card">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">' +
             '<span class="badge ' + (lesson.hasFullContent ? "badge-success" : "badge-muted") + '">' + (lesson.hasFullContent ? "✓ Đủ kiến thức + " + qCount + " Quiz" : "Lộ trình chuẩn") + '</span>' +
-            '<button class="mini-pill-btn" onclick="openRoadmapModal()">📚 Đổi buổi (' + lesson.num + '/40) ▾</button>' +
+            '<div style="display:flex;gap:5px;align-items:center;">' +
+              '<button class="mini-pill-btn" onclick="openLessonImportModal(' + lesson.num + ')">📥 Nạp bài</button>' +
+              '<button class="mini-pill-btn" onclick="openRoadmapModal()">📚 Đổi buổi (' + lesson.num + '/40) ▾</button>' +
+            '</div>' +
           '</div>' +
           '<div style="font-size:12px;color:var(--primary-text);font-weight:700;">' + escHtml(lesson.phase) + ' • Tuần ' + lesson.week + ' • 📅 ' + fmtDate(st.scheduleDates[lesson.lessonId]) + '</div>' +
           '<h2 style="font-size:18px;font-weight:800;margin:4px 0 6px;">' + escHtml(lesson.title) + '</h2>' +
@@ -8073,7 +8085,10 @@
                     '<div style="font-size:11px;color:var(--muted);">GĐ' + getPhaseNum(l) + ' • Tuần ' + l.week + '</div>' +
                     '<div style="font-size:12.5px;font-weight:700;">' + escHtml(l.title) + '</div>' +
                   '</div>' +
-                  '<button class="mini-pill-btn" style="flex-shrink:0;" onclick="openAiQuizGenForLesson(\'' + l.lessonId + '\')">✨ Tạo AI</button>' +
+                  '<div style="display:flex;gap:4px;flex-shrink:0;">' +
+                    '<button class="mini-pill-btn" onclick="openLessonImportModal(' + l.num + ')">📥 Nạp</button>' +
+                    '<button class="mini-pill-btn" onclick="openAiQuizGenForLesson(\'' + l.lessonId + '\')">✨ AI</button>' +
+                  '</div>' +
                 '</div>';
               }).join("") +
             '</div>' +
@@ -8853,6 +8868,7 @@
           const parsed = JSON.parse(e.target.result);
           if (!parsed || typeof parsed !== "object") throw new Error("JSON không hợp lệ");
           st = safeMergeState(parsed, true);
+          rebuildAllLessons();
           save(); updateTopBar(); renderAll();
           playSound("win");
           toast("✅ Khôi phục tiến trình thành công (Safe Merge)!");
@@ -8881,6 +8897,7 @@
         const parsed = JSON.parse(raw);
         if (!parsed || typeof parsed !== "object") throw new Error("bad");
         st = safeMergeState(parsed, true);
+        rebuildAllLessons();
         save(); updateTopBar(); renderAll(); closeBackupModal();
         playSound("win");
         toast("✅ Đã khôi phục tiến trình thành công!");
@@ -8889,18 +8906,23 @@
 
     function triggerDownloadOrShare(content, filename, mime) {
       const blob = new Blob([content], { type: mime });
+      function fallbackDownload() {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function() { URL.revokeObjectURL(url); }, 2500);
+      }
       try {
         const f = new File([blob], filename, { type: mime });
         if (navigator.canShare && navigator.canShare({ files: [f] })) {
-          navigator.share({ files: [f], title: filename }).catch(function() {});
+          navigator.share({ files: [f], title: filename }).catch(function(err) {
+            if (!err || err.name !== "AbortError") fallbackDownload();
+          });
           return;
         }
       } catch (e) {}
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url; a.download = filename;
-      document.body.appendChild(a); a.click(); document.body.removeChild(a);
-      setTimeout(function() { URL.revokeObjectURL(url); }, 1500);
+      fallbackDownload();
     }
 
     function exportIphoneICS() {
@@ -8930,8 +8952,9 @@
         return;
       }
       resetConfirmStep = false;
-      const keepKey = st.geminiKey, keepTheme = st.theme;
-      st = defaultState(); st.geminiKey = keepKey; st.theme = keepTheme;
+      const keepKey = st.geminiKey, keepTheme = st.theme, keepCustom = st.customLessons || {};
+      st = defaultState(); st.geminiKey = keepKey; st.theme = keepTheme; st.customLessons = keepCustom;
+      rebuildAllLessons();
       save(); updateTopBar(); renderAll();
       toast("Đã đặt lại tiến độ học tập!");
     }
@@ -8975,6 +8998,20 @@
           '<div class="stat-box"><div class="stat-num" style="color:var(--ai)">' + vocabCount + '</div><div class="stat-lbl">Từ thuộc • ' + mistakeCount + ' câu sai</div></div>' +
         '</div>' +
 
+        // In-App Lesson Importer & Standalone Index.html Exporter
+        '<div class="card" style="border:1.5px solid var(--primary);">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">' +
+            '<div class="section-title" style="margin:0;color:var(--primary-text);">📥 Nạp bài học & Xuất file Index.html độc lập</div>' +
+            '<span class="badge badge-primary">' + ALL_LESSONS.filter(function(l){return l.hasFullContent;}).length + '/40 buổi</span>' +
+          '</div>' +
+          '<p style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">Nạp trực tiếp buổi 5–40 từ Prompt 2 ngay trên điện thoại. Khi đã nạp đủ (hoặc muốn mang sang máy tính/nền tảng khác), bấm xuất <b>Index.html</b> để đóng gói toàn bộ bài đã nạp vào 1 file duy nhất, mở là học ngay không cần nạp lại!</p>' +
+          '<div class="btn-row">' +
+            '<button class="btn btn-primary btn-sm" onclick="openLessonImportModal()">📥 Nạp bài từ Script</button>' +
+            '<button class="btn btn-success btn-sm" onclick="exportStandaloneHTML()">📦 Xuất Index.html (' + ALL_LESSONS.filter(function(l){return l.hasFullContent;}).length + ' buổi)</button>' +
+          '</div>' +
+          '<button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="copyStandaloneHTMLFallback()">📋 Copy toàn bộ mã HTML (dự phòng nếu máy không tải được)</button>' +
+        '</div>' +
+
         // Export / Import JSON Safe Merge
         '<div class="card">' +
           '<div class="section-title" style="margin-top:0;">💾 Xuất & Nhập file tiến trình (Đổi máy / Nâng cấp App)</div>' +
@@ -9014,6 +9051,376 @@
             (resetConfirmStep ? "⚠️ Xác nhận XÓA toàn bộ tiến độ?" : "Đặt lại tiến độ học tập từ đầu") +
           '</button>' +
         '</div>';
+    }
+
+
+    // =========================================================================
+    // 14. NẠP BÀI HỌC TỪ SCRIPT TRỰC TIẾP TRONG APP & XUẤT FILE INDEX.HTML ĐỘC LẬP
+    // =========================================================================
+    let importPairStart = 9;
+    let importRawInput = "";
+    let importPreviewRes = null;
+
+    function normalizeLessonId(rawId, numVal) {
+      const m = String(rawId || "").trim().match(/^lesson_?(\d+)$/i);
+      if (m) return "lesson_" + String(parseInt(m[1], 10)).padStart(2, "0");
+      const n = parseInt(numVal, 10);
+      if (!isNaN(n) && n >= 1 && n <= 99) return "lesson_" + String(n).padStart(2, "0");
+      return "";
+    }
+
+    function stripEdgeCommentsAndCommas(str) {
+      let s = String(str || "").trim();
+      let changed = true;
+      while (changed) {
+        changed = false;
+        const mLead = s.match(/^(?:\/\/[^\n]*\n?|\/\*[\s\S]*?\*\/|\s)+/);
+        if (mLead && mLead[0]) { s = s.slice(mLead[0].length); changed = true; }
+        if (s.startsWith(",")) { s = s.slice(1).trim(); changed = true; }
+        const mTrail = s.match(/(?:\/\/[^\n]*|\/\*[\s\S]*?\*\/|\s)+$/);
+        if (mTrail && mTrail[0]) { s = s.slice(0, -mTrail[0].length); changed = true; }
+        if (s.endsWith(";") || s.endsWith(",")) { s = s.slice(0, -1).trim(); changed = true; }
+      }
+      return s;
+    }
+
+    function parseLessonsScript(rawText) {
+      let s = String(rawText || "").trim();
+      if (!s) return { ok: false, error: "Bạn chưa dán đoạn script bài học nào!" };
+      const fence = s.match(/```(?:json|javascript|js)?\s*([\s\S]*?)```/i);
+      if (fence) s = fence[1].trim();
+      s = s.replace(/^(?:const|let|var)\s+LESSONS_DATA\s*=\s*/i, "");
+      s = stripEdgeCommentsAndCommas(s);
+
+      const candidate = s.startsWith("[") ? s : ("[\n" + s + "\n]");
+      let parsed = null;
+      let lastErr = null;
+      try {
+        parsed = JSON.parse(candidate);
+      } catch (e1) {
+        lastErr = e1;
+        try {
+          parsed = Function('"use strict"; return (\n' + candidate + '\n);')();
+        } catch (e2) {
+          lastErr = e2;
+          if (/[\u201C\u201D]/.test(candidate)) {
+            try {
+              const fixedQuotes = candidate.replace(/[\u201C\u201D]/g, '"');
+              parsed = Function('"use strict"; return (\n' + fixedQuotes + '\n);')();
+            } catch (e3) { lastErr = e3; }
+          }
+        }
+      }
+
+      if (!parsed) {
+        const msg = lastErr ? String(lastErr.message || lastErr) : "Không đọc được cú pháp";
+        const looksTruncated = /unexpected end|unexpected token ']'|unexpected token '}'/i.test(msg);
+        return {
+          ok: false,
+          error: looksTruncated
+            ? "Đoạn script bị cắt cụt ở cuối (thiếu dấu đóng } hoặc ]). Hãy kiểm tra lại xem bạn đã copy trọn vẹn tới dòng cuối cùng của Gemini chưa! (" + msg + ")"
+            : "Lỗi cú pháp script: " + msg
+        };
+      }
+
+      const arr = Array.isArray(parsed) ? parsed : [parsed];
+      const normalized = [];
+      const warnings = [];
+      arr.forEach(function(item, idx) {
+        if (!item || typeof item !== "object") return;
+        const lid = normalizeLessonId(item.lessonId, item.num);
+        if (!lid) { warnings.push("Mục #" + (idx + 1) + " thiếu lessonId nên đã bỏ qua."); return; }
+        const num = parseInt(item.num, 10) || parseInt(lid.replace("lesson_", ""), 10);
+        const pad = String(num).padStart(2, "0");
+        const rm = ROADMAP_PLAN.find(function(r) { return r.lessonId === lid; }) || {};
+        const sections = Array.isArray(item.sections) ? item.sections.map(function(sec, si) {
+          return Object.assign({ secId: "l" + pad + "_s" + String(si + 1).padStart(2, "0") }, sec);
+        }) : [];
+        const vocab = Array.isArray(item.vocab) ? item.vocab.map(function(v, vi) {
+          return Object.assign({ id: "l" + pad + "_v" + String(vi + 1).padStart(2, "0") }, v);
+        }) : [];
+        const quizzes = Array.isArray(item.quizzes) ? item.quizzes.filter(function(q) {
+          return q && q.q && Array.isArray(q.o) && q.o.length >= 2 && typeof q.a === "number";
+        }).map(function(q, qi) {
+          return Object.assign({ quizId: "l" + pad + "_q" + String(qi + 1).padStart(2, "0"), type: "grammar", e: "" }, q);
+        }) : [];
+
+        if (!sections.length && !vocab.length && !quizzes.length) {
+          warnings.push("Buổi " + num + " không có sections/vocab/quizzes.");
+          return;
+        }
+        if (quizzes.length < 20) warnings.push("Buổi " + num + " hiện có " + quizzes.length + " câu Quiz (khuyến nghị 20 câu).");
+
+        normalized.push({
+          lessonId: lid,
+          num: num,
+          week: item.week || rm.week || Math.ceil(num / 4),
+          phase: item.phase || rm.phase || "",
+          skill: item.skill || rm.skill || "",
+          duration: item.duration || rm.duration || "110 phút",
+          title: item.title || rm.title || ("Buổi " + num),
+          refs: (Array.isArray(item.refs) && item.refs.length) ? item.refs : (rm.refs || []),
+          quickPoints: Array.isArray(item.quickPoints) ? item.quickPoints : [],
+          sections: sections,
+          vocab: vocab,
+          tips: Array.isArray(item.tips) ? item.tips : [],
+          quizzes: quizzes
+        });
+      });
+
+      if (!normalized.length) return { ok: false, error: "Không tìm thấy buổi học hợp lệ nào có trường lessonId và nội dung!" };
+      return { ok: true, lessons: normalized, warnings: warnings };
+    }
+
+    function buildPrompt2ForPair(startNum) {
+      const s1 = ROADMAP_PLAN.find(function(r) { return r.num === startNum; });
+      const s2 = ROADMAP_PLAN.find(function(r) { return r.num === startNum + 1; });
+      const list = [s1, s2].filter(Boolean);
+      const pad1 = String(list[0].num).padStart(2, "0");
+      const pad2 = list[1] ? String(list[1].num).padStart(2, "0") : pad1;
+      const header = list.length === 2 ? ("Buổi " + list[0].num + " và Buổi " + list[1].num) : ("Buổi " + list[0].num);
+      const descLines = list.map(function(l) {
+        const refTxt = (l.refs || []).map(function(r) { return "`" + r.file + "` (" + r.part + ")"; }).join("; ");
+        return "- **Buổi " + l.num + " (`" + l.lessonId + "`, Tuần " + l.week + " – " + l.phase + "):** " + l.title.replace(/^Buổi \d+:\s*/, "") + " (Đối chiếu: " + refTxt + ").";
+      }).join("\n");
+
+      return "Hãy đọc kỹ lại toàn bộ tài liệu tiếng Anh tôi đã tải lên ở đầu cuộc trò chuyện và xuất dữ liệu chi tiết cho **" + header + "** khớp đúng cấu trúc mảng `LESSONS_DATA` trong app VSTEP B1 của tôi:\n" +
+        descLines + "\n\n" +
+        "Yêu cầu bắt buộc:\n" +
+        "1. **Giữ đúng cấu trúc trường dữ liệu:** Mỗi buổi có đủ `lessonId`, `num`, `week`, `phase`, `skill`, `duration`, `title`, `refs`, `quickPoints` (5 ý cốt lõi), `sections` (`secId` kiểu `l" + pad1 + "_s01`, `title`, `tag`, `formula`, `content`, `examples` gồm `en`/`vi`, `signals`, `traps`), `vocab` (~14 từ có `id`, `word`, `ipa`, `pos`, `meaning`, `example`, `exampleVi`), `tips` (3 mẹo thi VSTEP B1) và `quizzes`.\n" +
+        "2. **Kiến thức cực kỳ đầy đủ từ tài liệu gốc:** Không tóm tắt sơ sài, đủ công thức, bẫy thường gặp và ví dụ song ngữ.\n" +
+        "3. **Đủ 20 câu Quiz mỗi buổi:** Đa dạng `type` (`grammar`, `vocab`, `fill`, `reading`), mã `quizId` nối tiếp (`l" + pad1 + "_q01`–`l" + pad1 + "_q20`" + (list[1] ? (" và `l" + pad2 + "_q01`–`l" + pad2 + "_q20`") : "") + "), kèm giải thích chi tiết bằng tiếng Việt (`e`).\n" +
+        "4. **Định dạng xuất JSON sạch để dán thẳng vào app:** Xuất DUY NHẤT 1 mảng JSON hợp lệ `[ { ... }, { ... } ]` (hoặc đặt dấu phẩy đầu như cũ đều được), không giải thích dài dòng bên ngoài khối code và kiểm tra kỹ đóng đủ ngoặc `}]` ở dòng cuối cùng.";
+    }
+
+    function copyPrompt2ForPair(startNum) {
+      copyText(buildPrompt2ForPair(startNum));
+      toast("📋 Đã copy Prompt 2 cho Buổi " + startNum + (startNum < 40 ? (" & " + (startNum + 1)) : "") + "!");
+    }
+
+    function openLessonImportModal(focusNum) {
+      if (focusNum) {
+        importPairStart = focusNum % 2 === 0 ? Math.max(5, focusNum - 1) : focusNum;
+      } else {
+        const nextEmpty = ALL_LESSONS.find(function(l) { return !l.hasFullContent; });
+        importPairStart = nextEmpty ? (nextEmpty.num % 2 === 0 ? Math.max(5, nextEmpty.num - 1) : nextEmpty.num) : 9;
+      }
+      importPreviewRes = null;
+      renderLessonImportModal();
+      document.getElementById("lessonImportModal").classList.add("open");
+    }
+
+    function closeLessonImportModal() {
+      document.getElementById("lessonImportModal").classList.remove("open");
+    }
+
+    function previewLessonScript() {
+      const ta = document.getElementById("lessonScriptTextarea");
+      importRawInput = ta ? ta.value : "";
+      importPreviewRes = parseLessonsScript(importRawInput);
+      renderLessonImportModal();
+    }
+
+    function importLessonScriptNow() {
+      const ta = document.getElementById("lessonScriptTextarea");
+      importRawInput = ta ? ta.value : importRawInput;
+      const res = parseLessonsScript(importRawInput);
+      importPreviewRes = res;
+      if (!res.ok) { renderLessonImportModal(); playSound("wrong"); return; }
+
+      if (!st.customLessons || typeof st.customLessons !== "object") st.customLessons = {};
+      res.lessons.forEach(function(l) { st.customLessons[l.lessonId] = l; });
+      rebuildAllLessons();
+      st.activeLessonId = res.lessons[0].lessonId;
+      save();
+
+      const names = res.lessons.map(function(l) { return "Buổi " + l.num; }).join(", ");
+      const totalQ = res.lessons.reduce(function(acc, l) { return acc + (l.quizzes || []).length; }, 0);
+      importRawInput = "";
+      importPreviewRes = null;
+      closeLessonImportModal();
+      playSound("win");
+      launchConfetti();
+      renderAll();
+      toast("🎉 Đã nạp " + names + " (" + totalQ + " Quiz) vào app!");
+    }
+
+    function deleteCustomLesson(lessonId) {
+      if (!st.customLessons || !st.customLessons[lessonId]) return;
+      delete st.customLessons[lessonId];
+      rebuildAllLessons();
+      save();
+      renderLessonImportModal();
+      renderAll();
+      toast("Đã gỡ dữ liệu nạp của " + lessonId + ".");
+    }
+
+    function buildStandaloneHtmlBundle() {
+      const bakedLessons = ALL_LESSONS.filter(function(l) {
+        return !!l.hasFullContent;
+      }).slice().sort(function(a, b) {
+        return (a.num || 0) - (b.num || 0);
+      }).map(function(l) {
+        return {
+          lessonId: l.lessonId,
+          num: l.num,
+          week: l.week,
+          phase: l.phase,
+          skill: l.skill,
+          duration: l.duration,
+          title: l.title,
+          refs: l.refs || [],
+          quickPoints: l.quickPoints || [],
+          sections: l.sections || [],
+          vocab: l.vocab || [],
+          tips: l.tips || [],
+          quizzes: l.quizzes || []
+        };
+      });
+
+      const clone = document.documentElement.cloneNode(true);
+      clone.removeAttribute("data-theme");
+
+      // Dọn sạch nội dung DOM động & đóng mọi modal trước khi xuất file HTML sạch
+      ["view-learn", "view-quiz", "view-exam", "view-progress", "quick15Content", "roadmapModalBody", "lessonImportModalBody"].forEach(function(id) {
+        const node = clone.querySelector("#" + id);
+        if (node) node.innerHTML = "";
+      });
+      ["view-learn", "view-quiz", "view-exam", "view-progress"].forEach(function(id) {
+        const node = clone.querySelector("#" + id);
+        if (node) node.className = id === "view-learn" ? "view active" : "view";
+      });
+      clone.querySelectorAll(".nav-btn").forEach(function(btn) {
+        btn.classList.toggle("active", btn.getAttribute("data-tab") === "learn");
+      });
+      ["quick15Overlay", "backupModal", "roadmapModal", "lessonImportModal"].forEach(function(id) {
+        const node = clone.querySelector("#" + id);
+        if (node) node.classList.remove("open");
+      });
+      const errEl = clone.querySelector("#errBox");
+      if (errEl) { errEl.textContent = ""; errEl.removeAttribute("style"); }
+      const toastEl = clone.querySelector("#toast");
+      if (toastEl) { toastEl.textContent = ""; toastEl.removeAttribute("style"); }
+      const confEl = clone.querySelector("#confettiCanvas");
+      if (confEl) { confEl.removeAttribute("style"); confEl.removeAttribute("width"); confEl.removeAttribute("height"); }
+      const bkTa = clone.querySelector("#backupTextarea");
+      if (bkTa) { bkTa.textContent = ""; bkTa.value = ""; }
+
+      const startMark = "// === VSTEP_LESSONS_" + "DATA_START ===";
+      const endMark = "// === VSTEP_LESSONS_" + "DATA_END ===";
+      const scripts = clone.querySelectorAll("script");
+      let patched = false;
+      const safeJson = JSON.stringify(bakedLessons, null, 2).replace(/<\/(script)/gi, "<\\/$1");
+
+      for (let i = 0; i < scripts.length; i++) {
+        const sc = scripts[i];
+        const txt = sc.textContent || "";
+        const iStart = txt.indexOf(startMark);
+        const iEnd = txt.indexOf(endMark);
+        if (iStart !== -1 && iEnd !== -1 && iEnd > iStart) {
+          const replacement = startMark + "\n    const LESSONS_DATA = " + safeJson + ";\n    " + endMark;
+          sc.textContent = txt.slice(0, iStart) + replacement + txt.slice(iEnd + endMark.length);
+          patched = true;
+          break;
+        }
+      }
+
+      if (!patched) throw new Error("Không tìm thấy vùng dữ liệu LESSONS_DATA trong mã nguồn!");
+      const totalQuizzes = bakedLessons.reduce(function(acc, l) { return acc + (l.quizzes || []).length; }, 0);
+      return {
+        html: "<!DOCTYPE html>\n" + clone.outerHTML,
+        lessonCount: bakedLessons.length,
+        quizCount: totalQuizzes
+      };
+    }
+
+    function exportStandaloneHTML() {
+      try {
+        const bundle = buildStandaloneHtmlBundle();
+        triggerDownloadOrShare(bundle.html, "Index.html", "text/html;charset=utf-8");
+        playSound("win");
+        toast("📦 Đã xuất file Index.html hoàn chỉnh (" + bundle.lessonCount + "/40 buổi • " + bundle.quizCount + " Quiz)!");
+      } catch (e) {
+        toast("Lỗi xuất Index.html: " + (e && e.message ? e.message : e));
+      }
+    }
+
+    function copyStandaloneHTMLFallback() {
+      try {
+        const bundle = buildStandaloneHtmlBundle();
+        copyText(bundle.html);
+        toast("📋 Đã copy trọn bộ mã Index.html (" + bundle.lessonCount + "/40 buổi)! Dán vào Koder/Notepad rồi lưu thành Index.html.");
+      } catch (e) {
+        toast("Lỗi tạo mã HTML: " + (e && e.message ? e.message : e));
+      }
+    }
+
+    function renderLessonImportModal() {
+      const body = document.getElementById("lessonImportModalBody");
+      if (!body) return;
+      const fullCount = ALL_LESSONS.filter(function(l) { return l.hasFullContent; }).length;
+      const customIds = Object.keys(st.customLessons || {}).sort();
+      const approxKB = Math.round((JSON.stringify(st).length || 0) / 1024);
+
+      const pairOptions = [];
+      for (let n = 5; n <= 39; n += 2) {
+        const l1 = getLessonById("lesson_" + String(n).padStart(2, "0"));
+        const l2 = getLessonById("lesson_" + String(n + 1).padStart(2, "0"));
+        const mark = (l1.hasFullContent && l2.hasFullContent) ? "✓ " : "○ ";
+        pairOptions.push('<option value="' + n + '" ' + (importPairStart === n ? "selected" : "") + '>' + mark + 'Buổi ' + n + ' & ' + (n + 1) + ' (Tuần ' + l1.week + ')</option>');
+      }
+
+      let previewHtml = "";
+      if (importPreviewRes) {
+        if (importPreviewRes.ok) {
+          previewHtml = '<div class="ex-box" style="border-color:var(--success);background:var(--success-soft);color:var(--success-text);margin-top:8px;">' +
+            '<b>✅ Script hợp lệ! Sẵn sàng nạp ' + importPreviewRes.lessons.length + ' buổi:</b>' +
+            importPreviewRes.lessons.map(function(l) {
+              return '<div style="font-size:12.5px;margin-top:4px;">• <b>Buổi ' + l.num + '</b> (' + l.lessonId + '): ' + l.sections.length + ' lý thuyết • ' + l.vocab.length + ' từ vựng • ' + l.quizzes.length + ' Quiz</div>';
+            }).join("") +
+            (importPreviewRes.warnings.length ? '<div style="font-size:11.5px;margin-top:6px;color:var(--warning-text);">⚠️ ' + escHtml(importPreviewRes.warnings.join(" | ")) + '</div>' : '') +
+          '</div>';
+        } else {
+          previewHtml = '<div class="trap-box" style="margin-top:8px;"><b>❌ Chưa thể nạp:</b> ' + escHtml(importPreviewRes.error) + '</div>';
+        }
+      }
+
+      const customListHtml = customIds.length
+        ? '<div style="margin-top:12px;"><div class="section-title">📦 Các buổi đã nạp trực tiếp trong app (' + customIds.length + ')</div>' +
+          customIds.map(function(lid) {
+            const l = st.customLessons[lid];
+            return '<div class="ref-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+              '<span style="font-size:12.5px;font-weight:700;">Buổi ' + l.num + ' • ' + (l.quizzes || []).length + ' Quiz</span>' +
+              '<button class="mini-pill-btn" onclick="deleteCustomLesson(\'' + lid + '\')">🗑️ Gỡ</button>' +
+            '</div>';
+          }).join("") + '</div>'
+        : '';
+
+      body.innerHTML =
+        '<div class="formula-box" style="margin-bottom:10px;">📚 Đã có dữ liệu sâu: <b>' + fullCount + '/40 buổi</b> • Bộ nhớ app: ~' + approxKB + ' KB / 5.000 KB</div>' +
+        '<div class="form-group">' +
+          '<label>1. Lấy nhanh Prompt 2 cho cặp buổi muốn nạp:</label>' +
+          '<div style="display:flex;gap:6px;">' +
+            '<select class="form-ctrl" style="flex:1;" onchange="importPairStart=Number(this.value)">' + pairOptions.join("") + '</select>' +
+            '<button class="btn btn-outline btn-sm" style="width:auto;white-space:nowrap;" onclick="copyPrompt2ForPair(importPairStart)">📋 Copy Prompt</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="form-group">' +
+          '<label>2. Dán đoạn Script / JSON Gemini vừa xuất vào đây:</label>' +
+          '<textarea id="lessonScriptTextarea" class="form-ctrl" style="min-height:145px;font-family:monospace;font-size:11.5px;" placeholder="Dán nguyên đoạn code từ Gemini (có hoặc không có dấu phẩy đầu đều nhận được)..." oninput="importRawInput=this.value">' + escHtml(importRawInput) + '</textarea>' +
+        '</div>' +
+        previewHtml +
+        '<div class="btn-row">' +
+          '<button class="btn btn-outline" onclick="previewLessonScript()">🔍 Kiểm tra lỗi</button>' +
+          '<button class="btn btn-success" onclick="importLessonScriptNow()">✅ Nạp ngay vào App</button>' +
+        '</div>' +
+        '<div style="margin-top:12px;padding-top:12px;border-top:1px dashed var(--border);">' +
+          '<div class="section-title" style="margin-top:0;">💻 Đóng gói mang sang Máy tính / Đổi máy (Không cần nạp lại)</div>' +
+          '<button class="btn btn-primary btn-sm" onclick="exportStandaloneHTML()">📦 Xuất file Index.html hoàn chỉnh (' + fullCount + '/40 buổi)</button>' +
+          '<button class="btn btn-outline btn-sm" style="margin-top:6px;" onclick="copyStandaloneHTMLFallback()">📋 Copy toàn bộ mã HTML (dự phòng)</button>' +
+        '</div>' +
+        customListHtml +
+        '<div style="height:24px;"></div>';
     }
 
     function renderAll() {
