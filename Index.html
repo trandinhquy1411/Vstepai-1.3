@@ -315,15 +315,104 @@
     }
     .star-btn.starred { background: var(--warning-soft); border-color: var(--warning); color: var(--warning-text); }
 
-    /* FLASHCARD */
-    .flashcard {
-      background: var(--surface); border: 2px solid var(--primary); border-radius: 18px;
-      min-height: 230px; padding: 22px 16px; margin: 10px 0;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      text-align: center; cursor: pointer; box-shadow: 0 6px 16px rgba(37, 99, 235, 0.08);
+    /* FLASHCARD 3D & TOUCH SWIPE (TỐI ƯU iOS SAFARI / WKWebView) */
+    .fc-scene {
+      perspective: 1100px;
+      -webkit-perspective: 1100px;
+      margin: 10px 0;
+      position: relative;
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+      will-change: transform, opacity;
+    }
+    .fc-scene.fc-enter {
+      animation: fcCardEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes fcCardEnter {
+      from { opacity: 0; transform: scale(0.94) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .fc-card-3d {
+      display: grid;
+      grid-template-columns: 1fr;
+      width: 100%;
+      min-height: 245px;
+      position: relative;
+      cursor: pointer;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .fc-card-3d.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .fc-face {
+      grid-area: 1 / 1;
+      width: 100%;
+      min-height: 245px;
+      padding: 22px 16px;
+      border-radius: 18px;
+      background: var(--surface);
+      border: 2px solid var(--primary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.09);
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .fc-front {
+      transform: rotateY(0deg) translateZ(1px);
+    }
+    .fc-back {
+      transform: rotateY(180deg) translateZ(1px);
+    }
+    .fc-card-3d:not(.is-flipped) .fc-back,
+    .fc-card-3d.is-flipped .fc-front {
+      pointer-events: none;
+    }
+    .fc-scene.swipe-right .fc-face {
+      border-color: var(--success);
+      box-shadow: 0 10px 24px rgba(16, 185, 129, 0.25);
+    }
+    .fc-scene.swipe-left .fc-face {
+      border-color: var(--warning);
+      box-shadow: 0 10px 24px rgba(245, 158, 11, 0.25);
+    }
+    .fc-swipe-tag {
+      position: absolute;
+      top: 12px;
+      z-index: 5;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+    .fc-swipe-tag.tag-right {
+      left: 12px;
+      background: var(--success);
+      color: #fff;
+    }
+    .fc-swipe-tag.tag-left {
+      right: 12px;
+      background: var(--warning);
+      color: #fff;
+    }
+    .fc-scene.swipe-right .fc-swipe-tag.tag-right,
+    .fc-scene.swipe-left .fc-swipe-tag.tag-left {
+      opacity: 1;
     }
     .fc-word { font-size: 23px; font-weight: 800; color: var(--primary); margin-bottom: 4px; }
     .fc-meaning { font-size: 19px; font-weight: 800; color: var(--success-text); margin-bottom: 8px; }
+    .fc-hint { font-size: 11.5px; color: var(--muted); margin-top: 12px; }
 
     /* FORM CONTROLS */
     .form-group { margin-bottom: 11px; }
@@ -3770,6 +3859,31 @@
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
           osc.start(now);
           osc.stop(now + 0.23);
+        } else if (kind === "flip") {
+          // Âm thanh lật giấy cực nhẹ bằng nhiễu lọc băng thông (Web Audio API)
+          osc.disconnect();
+          const dur = 0.09;
+          const bufLen = Math.floor(ctx.sampleRate * dur);
+          const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+          const chData = buf.getChannelData(0);
+          for (let i = 0; i < bufLen; i++) {
+            chData[i] = (Math.random() * 2 - 1) * (1 - i / bufLen);
+          }
+          const srcNode = ctx.createBufferSource();
+          srcNode.buffer = buf;
+          const filter = ctx.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.frequency.setValueAtTime(950, now);
+          filter.frequency.exponentialRampToValueAtTime(2400, now + dur);
+          filter.Q.value = 1.4;
+          const fg = ctx.createGain();
+          fg.gain.setValueAtTime(0.08, now);
+          fg.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          srcNode.connect(filter);
+          filter.connect(fg);
+          fg.connect(ctx.destination);
+          srcNode.start(now);
+          srcNode.stop(now + dur + 0.01);
         } else if (kind === "win" || kind === "levelup") {
           const notes = kind === "levelup" ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 659.25, 783.99];
           osc.disconnect();
@@ -3786,6 +3900,149 @@
           });
         }
       } catch (e) {}
+    }
+
+    // --- BỘ XỬ LÝ LẬT 3D & VUỐT CHUYỂN THẺ FLASHCARD (DÙNG CHUNG CHO QUIZ & HỌC NHANH 15') ---
+    let fcSwipeBusy = false;
+    let fcSuppressClick = false;
+
+    function buildFlashcard3DHtml(scope, card, isFlipped, badgeText, badgeClass) {
+      const safeWord = escHtml(card.word).replace(/'/g, "\\'");
+      const safeEx = escHtml(card.example).replace(/'/g, "\\'");
+      return '<div class="fc-scene fc-enter" id="fcScene_' + scope + '">' +
+        '<span class="fc-swipe-tag tag-right">Đã thuộc ✓</span>' +
+        '<span class="fc-swipe-tag tag-left">Ôn lại ↻</span>' +
+        '<div class="fc-card-3d ' + (isFlipped ? "is-flipped" : "") + '" id="fcCard3d_' + scope + '" onclick="toggleFlashcard3D(\'' + scope + '\')">' +
+          '<div class="fc-face fc-front">' +
+            (badgeText ? '<span class="badge ' + badgeClass + '" style="margin-bottom:10px;">' + badgeText + '</span>' : '') +
+            '<div class="fc-word">' + escHtml(card.word) + '</div>' +
+            '<div style="font-size:13.5px;color:var(--muted);">' + escHtml(card.ipa) + (card.pos ? ' (' + escHtml(card.pos) + ')' : '') + '</div>' +
+            '<button class="mini-pill-btn" style="margin-top:12px;" onclick="event.stopPropagation();speakText(\'' + safeWord + '\')">🔊 Nghe phát âm</button>' +
+            '<div class="fc-hint">Chạm để lật 3D • Vuốt phải: Đã thuộc • Vuốt trái: Ôn lại</div>' +
+          '</div>' +
+          '<div class="fc-face fc-back">' +
+            (badgeText ? '<span class="badge ' + badgeClass + '" style="margin-bottom:8px;">' + badgeText + '</span>' : '') +
+            '<div class="fc-meaning">' + escHtml(card.meaning) + '</div>' +
+            '<div style="font-size:13px;background:var(--surface-2);padding:9px 12px;border-radius:10px;text-align:left;width:100%;border:1px solid var(--border);">' +
+              '<b>VD:</b> ' + escHtml(card.example) +
+              '<div style="color:var(--muted);font-size:12px;margin-top:3px;">→ ' + escHtml(card.exampleVi) + '</div>' +
+            '</div>' +
+            '<button class="mini-pill-btn" style="margin-top:10px;" onclick="event.stopPropagation();speakText(\'' + safeEx + '\')">🔊 Nghe câu ví dụ</button>' +
+            '<div class="fc-hint">Chạm để lật lại • Vuốt ngang để chuyển thẻ</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }
+
+    function toggleFlashcard3D(scope) {
+      if (fcSuppressClick || fcSwipeBusy) return;
+      const cardEl = document.getElementById("fcCard3d_" + scope);
+      if (!cardEl) return;
+      let flipped = false;
+      if (scope === "q15") {
+        q15.fcFlipped = !q15.fcFlipped;
+        flipped = q15.fcFlipped;
+      } else {
+        fcFlipped = !fcFlipped;
+        flipped = fcFlipped;
+      }
+      cardEl.classList.toggle("is-flipped", flipped);
+      playSound("flip");
+    }
+
+    function commitFlashcardSwipe(scope, cardId, isKnown) {
+      if (fcSwipeBusy) return;
+      fcSwipeBusy = true;
+      const scene = document.getElementById("fcScene_" + scope);
+      if (scene) {
+        scene.classList.remove("fc-enter", "swipe-left", "swipe-right");
+        scene.classList.add(isKnown ? "swipe-right" : "swipe-left");
+        scene.style.transition = "transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease";
+        scene.style.transform = isKnown ? "translateX(120%) rotate(14deg)" : "translateX(-120%) rotate(-14deg)";
+        scene.style.opacity = "0";
+      }
+      if (isKnown) {
+        if (!st.knownVocab[cardId]) {
+          st.knownVocab[cardId] = true;
+          ensureDailyQuestsFresh();
+          st.dailyQuests.vocabOrMistake = (st.dailyQuests.vocabOrMistake || 0) + 1;
+          playSound("correct", 1);
+          awardXP(5);
+        } else {
+          playSound("correct", 1);
+        }
+      } else {
+        if (scope === "quiz") {
+          delete st.knownVocab[cardId];
+          save();
+        }
+        playSound("flip");
+      }
+
+      setTimeout(function() {
+        fcSwipeBusy = false;
+        if (scope === "q15") {
+          q15.fcFlipped = false;
+          q15.fcIdx++;
+          if (q15.fcIdx >= q15.fcList.length) q15.stage = 3;
+          renderQuick15();
+        } else {
+          fcFlipped = false;
+          fcIdx++;
+          renderQuizView();
+        }
+      }, 240);
+    }
+
+    function bindFlashcardSwipe(scope, cardId) {
+      const scene = document.getElementById("fcScene_" + scope);
+      if (!scene) return;
+      let startX = 0, startY = 0, curDx = 0, lockAxis = null;
+
+      scene.addEventListener("touchstart", function(e) {
+        if (fcSwipeBusy || !e.touches || e.touches.length !== 1) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        curDx = 0;
+        lockAxis = null;
+        scene.classList.remove("fc-enter");
+        scene.style.transition = "none";
+      }, { passive: true });
+
+      scene.addEventListener("touchmove", function(e) {
+        if (fcSwipeBusy || !e.touches || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - startX;
+        const dy = e.touches[0].clientY - startY;
+        if (!lockAxis) {
+          if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+          lockAxis = Math.abs(dx) > Math.abs(dy) * 1.15 ? "x" : "y";
+        }
+        if (lockAxis !== "x") return;
+        if (e.cancelable) e.preventDefault();
+        curDx = dx;
+        const deg = Math.max(-16, Math.min(16, dx * 0.05));
+        scene.style.transform = "translateX(" + dx + "px) rotate(" + deg + "deg)";
+        scene.classList.toggle("swipe-right", dx > 28);
+        scene.classList.toggle("swipe-left", dx < -28);
+      }, { passive: false });
+
+      function finishTouch() {
+        if (lockAxis !== "x") return;
+        fcSuppressClick = true;
+        setTimeout(function() { fcSuppressClick = false; }, 280);
+        if (Math.abs(curDx) >= 75) {
+          commitFlashcardSwipe(scope, cardId, curDx > 0);
+        } else {
+          scene.style.transition = "transform 0.25s cubic-bezier(0.22, 1, 0.36, 1)";
+          scene.style.transform = "translateX(0) rotate(0deg)";
+          scene.classList.remove("swipe-right", "swipe-left");
+        }
+        lockAxis = null;
+        curDx = 0;
+      }
+
+      scene.addEventListener("touchend", finishTouch, { passive: true });
+      scene.addEventListener("touchcancel", finishTouch, { passive: true });
     }
 
     function launchConfetti() {
@@ -4946,16 +5203,13 @@
           body = '<div class="card" style="text-align:center;padding:24px;"><h3>Xong Chặng 2 Từ vựng!</h3><button class="btn btn-primary" style="margin-top:12px;" onclick="q15.stage=3;renderQuick15()">Sang Chặng 3: Làm nhanh 8 câu Quiz →</button></div>';
         } else {
           const c = q15.fcList[q15.fcIdx];
+          const isK = !!st.knownVocab[c.id];
           body =
             '<div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);"><span>Thẻ ' + (q15.fcIdx + 1) + '/' + q15.fcList.length + '</span><button class="mini-pill-btn" onclick="q15.stage=3;renderQuick15()">Bỏ qua sang Quiz →</button></div>' +
-            '<div class="flashcard" onclick="q15.fcFlipped=!q15.fcFlipped;renderQuick15()">' +
-              (!q15.fcFlipped
-                ? '<div class="fc-word">' + escHtml(c.word) + '</div><div style="font-size:13px;color:var(--muted);">' + escHtml(c.ipa) + ' (' + escHtml(c.pos) + ')</div><button class="mini-pill-btn" style="margin-top:12px;" onclick="event.stopPropagation();speakText(\'' + escHtml(c.word).replace(/'/g, "\\'") + '\')">🔊 Nghe phát âm</button><div style="font-size:12px;color:var(--muted);margin-top:12px;">Chạm thẻ để xem nghĩa</div>'
-                : '<div class="fc-meaning">' + escHtml(c.meaning) + '</div><div style="font-size:13px;background:var(--surface-2);padding:8px 10px;border-radius:8px;"><b>VD:</b> ' + escHtml(c.example) + '<div style="color:var(--muted);font-size:12px;margin-top:3px;">' + escHtml(c.exampleVi) + '</div></div>') +
-            '</div>' +
+            buildFlashcard3DHtml("q15", c, q15.fcFlipped, isK ? "✓ Đã thuộc" : escHtml(c.pos), isK ? "badge-success" : "badge-primary") +
             '<div class="btn-row">' +
-              '<button class="btn btn-warn" onclick="q15.fcFlipped=false;q15.fcIdx++;if(q15.fcIdx>=q15.fcList.length)q15.stage=3;renderQuick15()">Cần nhớ thêm</button>' +
-              '<button class="btn btn-success" onclick="st.knownVocab[\'' + c.id + '\']=true;save();playSound(\'correct\',1);q15.fcFlipped=false;q15.fcIdx++;if(q15.fcIdx>=q15.fcList.length)q15.stage=3;renderQuick15()">Đã thuộc ✓</button>' +
+              '<button class="btn btn-warn" onclick="commitFlashcardSwipe(\'q15\',\'' + c.id + '\',false)">Cần ôn lại ↻</button>' +
+              '<button class="btn btn-success" onclick="commitFlashcardSwipe(\'q15\',\'' + c.id + '\',true)">Đã thuộc ✓</button>' +
             '</div>';
         }
       } else if (q15.stage === 3) {
@@ -4996,6 +5250,9 @@
       }
 
       box.innerHTML = header + body;
+      if (q15.stage === 2 && q15.fcList.length && q15.fcIdx < q15.fcList.length) {
+        bindFlashcardSwipe("q15", q15.fcList[q15.fcIdx].id);
+      }
     }
 
     // =========================================================================
@@ -5434,15 +5691,10 @@
           const isK = !!st.knownVocab[c.id];
           body = filterChips +
             '<div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);"><span>Thẻ ' + ((fcIdx % pool.length) + 1) + '/' + pool.length + '</span><span>Đã thuộc: <b>' + Object.keys(st.knownVocab).length + '/' + getAllVocabPool().length + '</b></span></div>' +
-            '<div class="flashcard" onclick="fcFlipped=!fcFlipped;renderQuizView()">' +
-              '<span class="badge ' + (isK ? "badge-success" : "badge-primary") + '" style="margin-bottom:12px;">' + (isK ? "✓ Đã thuộc" : escHtml(c.pos)) + '</span>' +
-              (!fcFlipped
-                ? '<div class="fc-word">' + escHtml(c.word) + '</div><div style="font-size:13.5px;color:var(--muted);">' + escHtml(c.ipa) + '</div><button class="mini-pill-btn" style="margin-top:12px;" onclick="event.stopPropagation();speakText(\'' + escHtml(c.word).replace(/'/g, "\\'") + '\')">🔊 Nghe phát âm</button><div style="font-size:12px;color:var(--muted);margin-top:14px;">Chạm vào thẻ để lật nghĩa & ví dụ</div>'
-                : '<div class="fc-meaning">' + escHtml(c.meaning) + '</div><div style="font-size:13px;background:var(--surface-2);padding:9px 12px;border-radius:10px;text-align:left;width:100%;"><b>VD:</b> ' + escHtml(c.example) + '<div style="color:var(--muted);font-size:12px;margin-top:3px;">→ ' + escHtml(c.exampleVi) + '</div></div><button class="mini-pill-btn" style="margin-top:10px;" onclick="event.stopPropagation();speakText(\'' + escHtml(c.example).replace(/'/g, "\\'") + '\')">🔊 Nghe câu ví dụ</button>') +
-            '</div>' +
+            buildFlashcard3DHtml("quiz", c, fcFlipped, isK ? "✓ Đã thuộc" : escHtml(c.pos), isK ? "badge-success" : "badge-primary") +
             '<div class="btn-row">' +
-              '<button class="btn btn-warn" onclick="delete st.knownVocab[\'' + c.id + '\'];save();fcFlipped=false;fcIdx++;renderQuizView()">Cần ôn lại ↻</button>' +
-              '<button class="btn btn-success" onclick="if(!st.knownVocab[\'' + c.id + '\']){st.knownVocab[\'' + c.id + '\']=true;ensureDailyQuestsFresh();st.dailyQuests.vocabOrMistake++;playSound(\'correct\',1);awardXP(5);}fcFlipped=false;fcIdx++;renderQuizView()">Đã thuộc ✓</button>' +
+              '<button class="btn btn-warn" onclick="commitFlashcardSwipe(\'quiz\',\'' + c.id + '\',false)">Cần ôn lại ↻</button>' +
+              '<button class="btn btn-success" onclick="commitFlashcardSwipe(\'quiz\',\'' + c.id + '\',true)">Đã thuộc ✓</button>' +
             '</div>';
         }
       } else {
@@ -5467,6 +5719,10 @@
       }
 
       el.innerHTML = '<h2 style="font-size:18px;font-weight:800;margin-bottom:10px;">Quiz & Kho Ôn tập</h2>' + subTabs + body;
+      if (!quizSession.active && quizTabMode === "flashcards") {
+        const fcPool = fcLessonFilter === "all" ? getAllVocabPool() : (getLessonById(fcLessonFilter).vocab || []);
+        if (fcPool.length) bindFlashcardSwipe("quiz", fcPool[fcIdx % fcPool.length].id);
+      }
     }
 
     // =========================================================================
