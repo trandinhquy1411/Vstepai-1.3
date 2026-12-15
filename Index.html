@@ -279,6 +279,25 @@
     .sound-test-grid {
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px;
     }
+    .fc-status-bar {
+      display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 10px;
+    }
+    .fc-status-btn {
+      padding: 6px 11px; border-radius: 999px; border: 1.5px solid var(--border);
+      background: var(--surface); color: var(--text); font-size: calc(12px * var(--fs)); font-weight: 700;
+      cursor: pointer; user-select: none; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .fc-status-btn.active-unknown { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .fc-status-btn.active-all { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .fc-status-btn.active-known { background: var(--success); color: #fff; border-color: var(--success); }
+    .settings-box {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 13px; padding: 12px; margin-top: 12px;
+    }
+    .slider-label-row {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12.5px; font-weight: 700; margin-top: 8px; margin-bottom: 2px;
+    }
     .study-bottom-card {
       background: linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%);
       border: 1.5px solid var(--primary);
@@ -646,8 +665,8 @@
     <div class="modal-sheet">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <div>
-          <h3 style="font-size:16px; font-weight:800;">Aa Cỡ chữ &amp; Hiệu ứng âm thanh</h3>
-          <div style="font-size:11.5px; color:var(--muted);">Chỉnh cỡ chữ vừa mắt cho nội dung học &amp; nghe thử âm thanh</div>
+          <h3 style="font-size:16px; font-weight:800;">Aa Cỡ chữ, Âm thanh &amp; Giọng đọc</h3>
+          <div style="font-size:11.5px; color:var(--muted);">Tùy chỉnh cỡ chữ, Sound Effect &amp; giọng đọc tiếng Anh thủ công</div>
         </div>
         <button class="icon-btn" onclick="closeDisplayModal()">✕</button>
       </div>
@@ -22017,6 +22036,13 @@
         theme: "light",
         soundOn: true,
         fontScale: 1.12,
+        sfxVolume: 1.0,
+        sfxPreset: "studio",
+        sfxPitch: 1.0,
+        ttsVoiceURI: "",
+        ttsRate: 0.92,
+        ttsPitch: 1.0,
+        ttsVolume: 1.0,
         startDate: td,
         remindTime: "20:00",
         activeLessonId: "lesson_01",
@@ -22057,6 +22083,25 @@
       if (typeof rawObj.soundOn === "boolean") merged.soundOn = rawObj.soundOn;
       if (typeof rawObj.fontScale === "number" && !isNaN(rawObj.fontScale)) {
         merged.fontScale = Math.max(0.85, Math.min(1.6, Math.round(rawObj.fontScale * 100) / 100));
+      }
+      if (typeof rawObj.sfxVolume === "number" && !isNaN(rawObj.sfxVolume)) {
+        merged.sfxVolume = Math.max(0.1, Math.min(1.5, Math.round(rawObj.sfxVolume * 100) / 100));
+      }
+      if (rawObj.sfxPreset === "studio" || rawObj.sfxPreset === "warm" || rawObj.sfxPreset === "arcade") {
+        merged.sfxPreset = rawObj.sfxPreset;
+      }
+      if (typeof rawObj.sfxPitch === "number" && !isNaN(rawObj.sfxPitch)) {
+        merged.sfxPitch = Math.max(0.8, Math.min(1.25, Math.round(rawObj.sfxPitch * 100) / 100));
+      }
+      if (typeof rawObj.ttsVoiceURI === "string") merged.ttsVoiceURI = rawObj.ttsVoiceURI;
+      if (typeof rawObj.ttsRate === "number" && !isNaN(rawObj.ttsRate)) {
+        merged.ttsRate = Math.max(0.55, Math.min(1.35, Math.round(rawObj.ttsRate * 100) / 100));
+      }
+      if (typeof rawObj.ttsPitch === "number" && !isNaN(rawObj.ttsPitch)) {
+        merged.ttsPitch = Math.max(0.75, Math.min(1.25, Math.round(rawObj.ttsPitch * 100) / 100));
+      }
+      if (typeof rawObj.ttsVolume === "number" && !isNaN(rawObj.ttsVolume)) {
+        merged.ttsVolume = Math.max(0.2, Math.min(1.0, Math.round(rawObj.ttsVolume * 100) / 100));
       }
       if (typeof rawObj.startDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(rawObj.startDate)) merged.startDate = rawObj.startDate;
       if (typeof rawObj.remindTime === "string" && /^\d{2}:\d{2}$/.test(rawObj.remindTime)) merged.remindTime = rawObj.remindTime;
@@ -22170,7 +22215,16 @@
     // =========================================================================
     let audioCtx = null;
     let audioMaster = null;
+    let audioMasterGain = null;
     let lastSoundAt = 0;
+
+    function syncAudioMasterGain() {
+      if (!audioCtx || !audioMasterGain) return;
+      const v = Math.max(0.1, Math.min(1.5, Number(st.sfxVolume) || 1.0));
+      try {
+        audioMasterGain.gain.setValueAtTime(0.92 * v, audioCtx.currentTime);
+      } catch (e) {}
+    }
 
     function getAudioCtx(forceCreate) {
       if (!st.soundOn && !forceCreate) return null;
@@ -22180,6 +22234,7 @@
         if (!audioCtx || audioCtx.state === "closed") {
           audioCtx = new Ctx();
           audioMaster = null;
+          audioMasterGain = null;
         }
         if (!audioMaster) {
           const comp = audioCtx.createDynamicsCompressor();
@@ -22189,10 +22244,14 @@
           comp.attack.setValueAtTime(0.004, audioCtx.currentTime);
           comp.release.setValueAtTime(0.15, audioCtx.currentTime);
           const mg = audioCtx.createGain();
-          mg.gain.setValueAtTime(0.92, audioCtx.currentTime);
+          const v = Math.max(0.1, Math.min(1.5, Number(st.sfxVolume) || 1.0));
+          mg.gain.setValueAtTime(0.92 * v, audioCtx.currentTime);
           comp.connect(mg);
           mg.connect(audioCtx.destination);
           audioMaster = comp;
+          audioMasterGain = mg;
+        } else {
+          syncAudioMasterGain();
         }
         return audioCtx;
       } catch (e) { return null; }
@@ -22215,13 +22274,28 @@
 
     function synthTone(ctx, dest, freq, startTime, dur, opts) {
       const o = opts || {};
+      const preset = st.sfxPreset || "studio";
+      const pitchMul = Math.max(0.8, Math.min(1.25, Number(st.sfxPitch) || 1.0));
+      freq = freq * pitchMul;
       const vol = o.vol || 0.16;
-      const type = o.type || "triangle";
-      const cutoff = o.cutoff || 3600;
-      const atk = o.atk || 0.008;
-      const slideTo = o.slideTo || 0;
-      const overtone2 = o.overtone2 !== undefined ? o.overtone2 : 0.24;
-      const overtone3 = o.overtone3 !== undefined ? o.overtone3 : 0.0;
+      let type = o.type || "triangle";
+      let cutoff = o.cutoff || 3600;
+      let atk = o.atk || 0.008;
+      const slideTo = o.slideTo ? (o.slideTo * pitchMul) : 0;
+      let overtone2 = o.overtone2 !== undefined ? o.overtone2 : 0.24;
+      let overtone3 = o.overtone3 !== undefined ? o.overtone3 : 0.0;
+      if (preset === "warm") {
+        type = "sine";
+        cutoff = Math.max(600, cutoff * 0.55);
+        atk = Math.max(atk, 0.014);
+        overtone2 = overtone2 * 0.45;
+        overtone3 = 0;
+      } else if (preset === "arcade") {
+        type = type === "sine" ? "triangle" : "sawtooth";
+        cutoff = Math.min(7200, cutoff * 1.3);
+        atk = Math.min(atk, 0.004);
+        overtone2 = Math.min(0.35, overtone2 * 1.2);
+      }
 
       const filter = ctx.createBiquadFilter();
       filter.type = "lowpass";
@@ -22515,8 +22589,17 @@
           renderQuick15();
         } else {
           fcFlipped = false;
-          fcIdx++;
+          const removedFromCurrentFilter =
+            (fcStatusFilter === "unknown" && isKnown) ||
+            (fcStatusFilter === "known" && !isKnown);
+          const nextPool = getActiveFlashcardPool();
+          if (removedFromCurrentFilter) {
+            fcIdx = nextPool.length ? (fcIdx % nextPool.length) : 0;
+          } else {
+            fcIdx = nextPool.length ? ((fcIdx + 1) % nextPool.length) : 0;
+          }
           renderQuizView();
+          renderLearnView();
         }
       }, 240);
     }
@@ -22635,6 +22718,18 @@
       if (!st.dailyQuests || st.dailyQuests.date !== td) {
         st.dailyQuests = defaultDailyQuests(td);
       }
+      // Tự động đồng bộ số câu Quiz đúng hôm nay từ lịch sử làm bài (tránh bị kẹt 0/10)
+      if (Array.isArray(st.quizHistory) && st.quizHistory.length) {
+        let todayQuizSum = 0;
+        st.quizHistory.forEach(function(h) {
+          if (h && h.date === td && typeof h.score === "number" && !isNaN(h.score)) {
+            todayQuizSum += h.score;
+          }
+        });
+        if (todayQuizSum > (st.dailyQuests.quizCorrect || 0)) {
+          st.dailyQuests.quizCorrect = todayQuizSum;
+        }
+      }
     }
 
     function touchStreak() {
@@ -22749,6 +22844,99 @@
       setFontScale((Number(st.fontScale) || 1.12) + delta, false);
     }
 
+    function setSfxVolume(val, silent) {
+      st.sfxVolume = Math.max(0.1, Math.min(1.5, Math.round(Number(val) * 100) / 100));
+      syncAudioMasterGain();
+      save();
+      const lbl = document.getElementById("sfxVolPct");
+      if (lbl) lbl.textContent = Math.round(st.sfxVolume * 100) + "%";
+      if (!silent) testSoundEffect("correct", 1);
+    }
+
+    function setSfxPreset(preset) {
+      st.sfxPreset = preset;
+      save();
+      renderDisplayModal();
+      testSoundEffect("combo", 3);
+    }
+
+    function setSfxPitch(val, silent) {
+      st.sfxPitch = Math.max(0.8, Math.min(1.25, Math.round(Number(val) * 100) / 100));
+      save();
+      const lbl = document.getElementById("sfxPitchVal");
+      if (lbl) lbl.textContent = st.sfxPitch.toFixed(2) + "x";
+      if (!silent) testSoundEffect("correct", 1);
+    }
+
+    function getAvailableEnglishVoices() {
+      try {
+        if (!("speechSynthesis" in window)) return [];
+        const all = window.speechSynthesis.getVoices() || [];
+        const en = all.filter(function(v) { return /^en([-_]|$)/i.test(v.lang || ""); });
+        const list = en.length ? en : all;
+        return list.slice().sort(function(a, b) {
+          const rank = function(v) {
+            const lang = (v.lang || "").toLowerCase();
+            const name = (v.name || "").toLowerCase();
+            let s = 0;
+            if (lang.indexOf("en-us") === 0) s += 40;
+            else if (lang.indexOf("en-gb") === 0) s += 30;
+            else if (lang.indexOf("en-") === 0) s += 20;
+            if (name.indexOf("samantha") !== -1 || name.indexOf("daniel") !== -1 || name.indexOf("siri") !== -1 || name.indexOf("google") !== -1 || name.indexOf("enhanced") !== -1) s += 15;
+            if (v.localService) s += 5;
+            return s;
+          };
+          return rank(b) - rank(a);
+        });
+      } catch (e) { return []; }
+    }
+
+    function setTtsVoice(uri) {
+      st.ttsVoiceURI = String(uri || "");
+      save();
+      renderDisplayModal();
+      testTtsVoice();
+    }
+
+    function setTtsRate(val, silent) {
+      st.ttsRate = Math.max(0.55, Math.min(1.35, Math.round(Number(val) * 100) / 100));
+      save();
+      const lbl = document.getElementById("ttsRateVal");
+      if (lbl) lbl.textContent = st.ttsRate.toFixed(2) + "x";
+      const rng = document.getElementById("ttsRateRange");
+      if (rng) rng.value = String(Math.round(st.ttsRate * 100));
+      if (!silent) {
+        renderDisplayModal();
+        testTtsVoice();
+      }
+    }
+
+    function setTtsPitch(val, silent) {
+      st.ttsPitch = Math.max(0.75, Math.min(1.25, Math.round(Number(val) * 100) / 100));
+      save();
+      const lbl = document.getElementById("ttsPitchVal");
+      if (lbl) lbl.textContent = st.ttsPitch.toFixed(2) + "x";
+      if (!silent) testTtsVoice();
+    }
+
+    function setTtsVolume(val, silent) {
+      st.ttsVolume = Math.max(0.2, Math.min(1.0, Math.round(Number(val) * 100) / 100));
+      save();
+      const lbl = document.getElementById("ttsVolPct");
+      if (lbl) lbl.textContent = Math.round(st.ttsVolume * 100) + "%";
+      if (!silent) testTtsVoice();
+    }
+
+    function testTtsVoice() {
+      speakText("Welcome to VSTEP B1. Daily practice will help you pass the exam with confidence!");
+    }
+
+    function refreshVoiceListUI() {
+      getAvailableEnglishVoices();
+      renderDisplayModal();
+      toast("Đã làm mới danh sách giọng đọc của thiết bị!");
+    }
+
     function testSoundEffect(kind, lvl) {
       if (!st.soundOn) {
         st.soundOn = true;
@@ -22773,6 +22961,14 @@
       const body = document.getElementById("displayModalBody");
       if (!body) return;
       const pct = Math.round((Number(st.fontScale) || 1.12) * 100);
+      const sfxVolPct = Math.round((Number(st.sfxVolume) || 1.0) * 100);
+      const sfxPitch = Number(st.sfxPitch) || 1.0;
+      const sfxPreset = st.sfxPreset || "studio";
+      const ttsRate = Number(st.ttsRate) || 0.92;
+      const ttsPitch = Number(st.ttsPitch) || 1.0;
+      const ttsVolPct = Math.round((Number(st.ttsVolume) || 1.0) * 100);
+      const voices = getAvailableEnglishVoices();
+
       const presets = [
         { label: "Nhỏ 95%", val: 0.95 },
         { label: "Vừa 112%", val: 1.12 },
@@ -22780,9 +22976,29 @@
         { label: "Rất lớn 140%", val: 1.40 },
         { label: "Cực đại 155%", val: 1.55 }
       ];
+      const sfxPresets = [
+        { id: "studio", label: "✨ Studio sáng" },
+        { id: "warm", label: "🌙 Êm dịu" },
+        { id: "arcade", label: "🎮 Sôi động" }
+      ];
+      const ratePresets = [
+        { label: "Chậm 0.70x", val: 0.70 },
+        { label: "Vừa 0.90x", val: 0.90 },
+        { label: "Chuẩn 1.00x", val: 1.00 },
+        { label: "Nhanh 1.15x", val: 1.15 }
+      ];
+
+      const voiceOpts = ['<option value="" ' + (!st.ttsVoiceURI ? "selected" : "") + '>🤖 Tự động chọn giọng tiếng Anh hay nhất</option>']
+        .concat(voices.map(function(v) {
+          const uri = v.voiceURI || v.name;
+          const label = v.name + (v.lang ? " (" + v.lang + ")" : "");
+          return '<option value="' + escHtml(uri) + '" ' + (st.ttsVoiceURI === uri ? "selected" : "") + '>' + escHtml(label) + '</option>';
+        })).join("");
+
       body.innerHTML =
+        // 1. FONT SIZE
         '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
-          '<span style="font-weight:800;font-size:13.5px;">🔍 Cỡ chữ nội dung học</span>' +
+          '<span style="font-weight:800;font-size:13.5px;">🔍 1. Cỡ chữ nội dung học</span>' +
           '<span class="badge badge-primary">' + pct + '%</span>' +
         '</div>' +
         '<div class="fs-preview-box">' +
@@ -22794,18 +23010,28 @@
           '<input type="range" class="fs-range" min="85" max="160" step="5" value="' + pct + '" oninput="setFontScale(Number(this.value)/100, true)">' +
           '<button class="btn btn-outline btn-sm" style="width:46px;flex-shrink:0;" onclick="adjustFontScale(0.05)">A+</button>' +
         '</div>' +
-        '<div class="phase-filter-row" style="margin-top:8px;">' +
+        '<div class="phase-filter-row" style="margin-top:6px;">' +
           presets.map(function(p) {
             const act = Math.abs(st.fontScale - p.val) < 0.03;
             return '<button class="phase-chip ' + (act ? "active" : "") + '" onclick="setFontScale(' + p.val + ', false)">' + p.label + '</button>';
           }).join("") +
         '</div>' +
-        '<div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--border);">' +
+
+        // 2. MANUAL SOUND EFFECT CONTROLS
+        '<div class="settings-box">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
-            '<span style="font-weight:800;font-size:13.5px;">🎵 Bộ hiệu ứng âm thanh Studio</span>' +
+            '<span style="font-weight:800;font-size:13.5px;">🎵 2. Chỉnh Sound Effect thủ công</span>' +
             '<button class="mini-pill-btn" onclick="st.soundOn=!st.soundOn;save();updateTopBar();renderDisplayModal();if(st.soundOn)playSound(\'correct\',1);">' + (st.soundOn ? "🔊 Đang bật" : "🔇 Đang tắt") + '</button>' +
           '</div>' +
-          '<p style="font-size:12px;color:var(--muted);margin-bottom:6px;">Chạm từng nút để nghe thử hiệu ứng (hoạt động 100% offline trên iPhone):</p>' +
+          '<div class="phase-filter-row" style="margin-bottom:6px;">' +
+            sfxPresets.map(function(sp) {
+              return '<button class="phase-chip ' + (sfxPreset === sp.id ? "active" : "") + '" onclick="setSfxPreset(\'' + sp.id + '\')">' + sp.label + '</button>';
+            }).join("") +
+          '</div>' +
+          '<div class="slider-label-row"><span>Âm lượng hiệu ứng</span><span id="sfxVolPct" style="color:var(--primary);">' + sfxVolPct + '%</span></div>' +
+          '<input type="range" class="fs-range" style="width:100%;" min="10" max="150" step="5" value="' + sfxVolPct + '" oninput="setSfxVolume(Number(this.value)/100, true)" onchange="setSfxVolume(Number(this.value)/100, false)">' +
+          '<div class="slider-label-row"><span>Cao độ hiệu ứng (Trầm ↔ Bổng)</span><span id="sfxPitchVal" style="color:var(--primary);">' + sfxPitch.toFixed(2) + 'x</span></div>' +
+          '<input type="range" class="fs-range" style="width:100%;" min="80" max="125" step="5" value="' + Math.round(sfxPitch * 100) + '" oninput="setSfxPitch(Number(this.value)/100, true)" onchange="setSfxPitch(Number(this.value)/100, false)">' +
           '<div class="sound-test-grid">' +
             '<button class="btn btn-outline btn-sm" onclick="testSoundEffect(\'correct\',1)">✅ Đúng</button>' +
             '<button class="btn btn-outline btn-sm" onclick="testSoundEffect(\'combo\',3)">⚡ Combo</button>' +
@@ -22815,6 +23041,35 @@
             '<button class="btn btn-outline btn-sm" onclick="testSoundEffect(\'levelup\',0)">👑 Thăng cấp</button>' +
           '</div>' +
         '</div>' +
+
+        // 3. MANUAL TTS VOICE CONTROLS
+        '<div class="settings-box">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+            '<span style="font-weight:800;font-size:13.5px;">🗣️ 3. Chỉnh Giọng đọc tiếng Anh (TTS)</span>' +
+            '<button class="mini-pill-btn" onclick="refreshVoiceListUI()">🔄 Tải giọng</button>' +
+          '</div>' +
+          '<div class="form-group" style="margin-bottom:8px;">' +
+            '<label style="font-size:12px;">Chọn giọng đọc trên máy (' + voices.length + ' giọng khả dụng):</label>' +
+            '<select class="form-ctrl" style="min-height:40px;font-size:13px;" onchange="setTtsVoice(this.value)">' + voiceOpts + '</select>' +
+          '</div>' +
+          '<div class="slider-label-row"><span>Tốc độ đọc (Chậm ↔ Nhanh)</span><span id="ttsRateVal" style="color:var(--primary);">' + ttsRate.toFixed(2) + 'x</span></div>' +
+          '<input id="ttsRateRange" type="range" class="fs-range" style="width:100%;" min="55" max="135" step="5" value="' + Math.round(ttsRate * 100) + '" oninput="setTtsRate(Number(this.value)/100, true)" onchange="setTtsRate(Number(this.value)/100, false)">' +
+          '<div class="phase-filter-row" style="margin-top:6px;margin-bottom:4px;">' +
+            ratePresets.map(function(rp) {
+              const act = Math.abs(ttsRate - rp.val) < 0.03;
+              return '<button class="phase-chip ' + (act ? "active" : "") + '" onclick="setTtsRate(' + rp.val + ', false)">' + rp.label + '</button>';
+            }).join("") +
+          '</div>' +
+          '<div class="slider-label-row"><span>Cao độ giọng đọc</span><span id="ttsPitchVal" style="color:var(--primary);">' + ttsPitch.toFixed(2) + 'x</span></div>' +
+          '<input type="range" class="fs-range" style="width:100%;" min="75" max="125" step="5" value="' + Math.round(ttsPitch * 100) + '" oninput="setTtsPitch(Number(this.value)/100, true)" onchange="setTtsPitch(Number(this.value)/100, false)">' +
+          '<div class="slider-label-row"><span>Âm lượng giọng đọc</span><span id="ttsVolPct" style="color:var(--primary);">' + ttsVolPct + '%</span></div>' +
+          '<input type="range" class="fs-range" style="width:100%;" min="20" max="100" step="5" value="' + ttsVolPct + '" oninput="setTtsVolume(Number(this.value)/100, true)" onchange="setTtsVolume(Number(this.value)/100, false)">' +
+          '<div class="btn-row" style="margin-top:8px;">' +
+            '<button class="btn btn-primary btn-sm" onclick="testTtsVoice()">🔊 Nghe thử giọng</button>' +
+            '<button class="btn btn-outline btn-sm" onclick="stopSpeak()">⏹ Dừng đọc</button>' +
+          '</div>' +
+        '</div>' +
+
         '<button class="btn btn-primary" style="margin-top:14px;" onclick="closeDisplayModal()">✓ Xong, quay lại học</button>';
     }
 
@@ -22839,13 +23094,43 @@
       else toast("Đã tắt âm thanh.");
     };
 
-    function speakText(text, rate) {
+    if ("speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.onvoiceschanged = function() {
+          const dm = document.getElementById("displayModal");
+          if (dm && dm.classList.contains("open")) renderDisplayModal();
+        };
+      } catch (e) {}
+    }
+
+    function speakText(text, rateMode) {
       try {
         if (!("speechSynthesis" in window)) { toast("Trình duyệt không hỗ trợ đọc âm thanh TTS."); return; }
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
-        u.lang = "en-US";
-        u.rate = rate || 0.92;
+        const baseRate = Math.max(0.55, Math.min(1.35, Number(st.ttsRate) || 0.92));
+        if (rateMode === "slow") {
+          u.rate = Math.max(0.5, Math.round(baseRate * 0.78 * 100) / 100);
+        } else if (typeof rateMode === "number" && !isNaN(rateMode)) {
+          u.rate = rateMode < 0.8 ? Math.max(0.5, Math.min(rateMode, baseRate * 0.82)) : baseRate;
+        } else {
+          u.rate = baseRate;
+        }
+        u.pitch = Math.max(0.75, Math.min(1.25, Number(st.ttsPitch) || 1.0));
+        u.volume = Math.max(0.2, Math.min(1.0, Number(st.ttsVolume) || 1.0));
+
+        const voices = getAvailableEnglishVoices();
+        let chosen = null;
+        if (st.ttsVoiceURI) {
+          chosen = voices.find(function(v) { return (v.voiceURI || v.name) === st.ttsVoiceURI; }) || null;
+        }
+        if (!chosen && voices.length) chosen = voices[0];
+        if (chosen) {
+          u.voice = chosen;
+          u.lang = chosen.lang || "en-US";
+        } else {
+          u.lang = "en-US";
+        }
         window.speechSynthesis.speak(u);
       } catch (e) { toast("Không thể phát âm thanh lúc này."); }
     }
@@ -22872,6 +23157,10 @@
       document.querySelectorAll(".view").forEach(function(v) { v.classList.remove("active"); });
       document.getElementById("view-" + tab).classList.add("active");
       document.querySelectorAll(".nav-btn").forEach(function(b) { b.classList.toggle("active", b.dataset.tab === tab); });
+      // Luôn đồng bộ lại dữ liệu mới nhất khi chuyển tab (fix lỗi nhiệm vụ ngày & hoàn thành buổi bị cũ)
+      if (tab === "learn") renderLearnView();
+      else if (tab === "progress") renderProgressView();
+      else if (tab === "quiz" && !quizSession.active) renderQuizView();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -23325,8 +23614,8 @@
           '</div>' +
           '<h4 style="font-size:calc(14.5px * var(--fs));font-weight:800;margin-bottom:8px;">' + escHtml(d.title) + '</h4>' +
           '<div class="btn-row-3">' +
-            '<button class="btn btn-primary btn-sm" onclick="speakText(st.lessonSkillPractice[\'' + lid + '\'].listening.data.script, 0.92)">▶ Nghe chuẩn</button>' +
-            '<button class="btn btn-outline btn-sm" onclick="speakText(st.lessonSkillPractice[\'' + lid + '\'].listening.data.script, 0.72)">🐢 Nghe chậm</button>' +
+            '<button class="btn btn-primary btn-sm" onclick="speakText(st.lessonSkillPractice[\'' + lid + '\'].listening.data.script)">▶ Nghe chuẩn</button>' +
+            '<button class="btn btn-outline btn-sm" onclick="speakText(st.lessonSkillPractice[\'' + lid + '\'].listening.data.script, 'slow')">🐢 Nghe chậm</button>' +
             '<button class="btn btn-outline btn-sm" onclick="stopSpeak()">⏹ Dừng</button>' +
           '</div>' +
           '<button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="toggleLessonListeningScript(\'' + lid + '\')">' +
@@ -23828,9 +24117,16 @@
         '</div>' +
 
         // Active Lesson Header
-        '<div class="card" id="activeLessonCard">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">' +
-            '<span class="badge ' + (lesson.hasFullContent ? "badge-success" : "badge-muted") + '">' + (lesson.hasFullContent ? "✓ Đủ kiến thức + " + qCount + " Quiz" : "Lộ trình chuẩn") + '</span>' +
+        '<div class="card" id="activeLessonCard" style="' + (lessonDone ? "border-color:var(--success);" : "") + '">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px;">' +
+            '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">' +
+              (lessonDone
+                ? '<span class="badge badge-success">✅ Đã hoàn thành buổi</span>'
+                : '<span class="badge ' + (lesson.hasFullContent ? "badge-primary" : "badge-muted") + '">' + (lesson.hasFullContent ? "📘 Đủ " + qCount + " Quiz" : "Lộ trình chuẩn") + '</span>') +
+              (st.lessonBestScores[lesson.lessonId]
+                ? '<span class="badge badge-warning">🏆 Quiz: ' + st.lessonBestScores[lesson.lessonId].best + '/' + st.lessonBestScores[lesson.lessonId].total + '</span>'
+                : '') +
+            '</div>' +
             '<div style="display:flex;gap:5px;align-items:center;">' +
               '<button class="mini-pill-btn" onclick="openLessonImportModal(' + lesson.num + ')">📥 Nạp bài</button>' +
               '<button class="mini-pill-btn" onclick="openRoadmapModal()">📚 Đổi buổi (' + lesson.num + '/40) ▾</button>' +
@@ -23856,13 +24152,17 @@
         filtered.map(function(l) {
           const stt = getLessonStatus(l.lessonId);
           const isAct = l.lessonId === st.activeLessonId;
-          const badgeTxt = l.hasFullContent ? ("Đủ " + l.quizzes.length + " Quiz") : "Lộ trình";
+          const bestSc = st.lessonBestScores[l.lessonId];
+          const badgeTxt = stt === "completed"
+            ? ("✅ Xong" + (bestSc ? " • " + bestSc.best + "/" + bestSc.total : ""))
+            : (bestSc ? ("🏆 " + bestSc.best + "/" + bestSc.total) : (l.hasFullContent ? ("Đủ " + l.quizzes.length + " Quiz") : "Lộ trình"));
+          const badgeCls = stt === "completed" ? "badge-success" : (bestSc ? "badge-warning" : (l.hasFullContent ? "badge-primary" : "badge-muted"));
           return '<div class="session-item st-' + stt + '" style="' + (isAct ? 'border:2px solid var(--primary);' : '') + '" onclick="selectLesson(\'' + l.lessonId + '\')">' +
             '<div style="flex:1;min-width:0;">' +
               '<div style="font-size:calc(11.5px * var(--fs));color:var(--muted);">GĐ' + getPhaseNum(l) + ' • Tuần ' + l.week + ' • ' + fmtDate(st.scheduleDates[l.lessonId]) + '</div>' +
-              '<div style="font-size:calc(13.5px * var(--fs));font-weight:700;">' + escHtml(l.title) + '</div>' +
+              '<div style="font-size:calc(13.5px * var(--fs));font-weight:700;">' + (stt === "completed" ? "✅ " : "") + escHtml(l.title) + '</div>' +
             '</div>' +
-            '<span class="badge ' + (l.hasFullContent ? "badge-success" : "badge-muted") + '">' + badgeTxt + '</span>' +
+            '<span class="badge ' + badgeCls + '">' + badgeTxt + '</span>' +
           '</div>';
         }).join("") +
         '<button class="btn btn-outline" style="margin-top:10px;" onclick="closeRoadmapModal()">✕ Đóng danh sách buổi học</button>' +
@@ -24101,8 +24401,64 @@
 
     // Flashcard state
     let fcLessonFilter = "lesson_01";
+    let fcStatusFilter = "all"; // "unknown" | "all" | "known"
+    let fcShuffledIds = null;
     let fcIdx = 0;
     let fcFlipped = false;
+
+    function getBaseFlashcardList() {
+      return fcLessonFilter === "all" ? getAllVocabPool() : (getLessonById(fcLessonFilter).vocab || []);
+    }
+
+    function getActiveFlashcardPool() {
+      const base = getBaseFlashcardList();
+      let filtered = base;
+      if (fcStatusFilter === "unknown") {
+        filtered = base.filter(function(v) { return !st.knownVocab[v.id]; });
+      } else if (fcStatusFilter === "known") {
+        filtered = base.filter(function(v) { return !!st.knownVocab[v.id]; });
+      }
+      if (Array.isArray(fcShuffledIds) && fcShuffledIds.length) {
+        const orderMap = {};
+        fcShuffledIds.forEach(function(id, idx) { orderMap[id] = idx; });
+        filtered = filtered.slice().sort(function(a, b) {
+          const ia = orderMap[a.id] !== undefined ? orderMap[a.id] : 99999;
+          const ib = orderMap[b.id] !== undefined ? orderMap[b.id] : 99999;
+          return ia - ib;
+        });
+      }
+      return filtered;
+    }
+
+    function setFlashcardFilter(lessonFilter, statusFilter) {
+      fcLessonFilter = lessonFilter;
+      if (statusFilter) fcStatusFilter = statusFilter;
+      fcShuffledIds = null;
+      fcIdx = 0;
+      fcFlipped = false;
+      playSound("tap");
+      renderQuizView();
+    }
+
+    function setFlashcardStatusFilter(statusFilter) {
+      fcStatusFilter = statusFilter;
+      fcShuffledIds = null;
+      fcIdx = 0;
+      fcFlipped = false;
+      playSound("tap");
+      renderQuizView();
+    }
+
+    function shuffleFlashcards() {
+      const cur = getActiveFlashcardPool();
+      if (cur.length <= 1) { toast("Cần ít nhất 2 thẻ để xáo trộn!"); return; }
+      fcShuffledIds = cur.map(function(v) { return v.id; }).sort(function() { return Math.random() - 0.5; });
+      fcIdx = 0;
+      fcFlipped = false;
+      playSound("flip");
+      toast("🔀 Đã xáo trộn " + cur.length + " thẻ Flashcard!");
+      renderQuizView();
+    }
 
     function recordMistake(quizId) {
       if (!quizId) return;
@@ -24270,26 +24626,36 @@
         quizSession.finished = true;
         const pct = Math.round((quizSession.score / quizSession.list.length) * 100);
         st.quizHistory.unshift({ date: todayStr(), mode: quizSession.title, score: quizSession.score, total: quizSession.list.length });
+        let autoDoneLessonMsg = "";
         if (quizSession.modeKey.indexOf("lesson_") === 0) {
           const prev = st.lessonBestScores[quizSession.modeKey];
           if (!prev || quizSession.score >= prev.best) {
             st.lessonBestScores[quizSession.modeKey] = { best: quizSession.score, total: quizSession.list.length };
+          }
+          if (pct >= 70 && !st.completedLessons[quizSession.modeKey]) {
+            st.completedLessons[quizSession.modeKey] = true;
+            const doneL = getLessonById(quizSession.modeKey);
+            autoDoneLessonMsg = " • Đã hoàn thành " + doneL.title.split(":")[0] + "!";
           }
         }
         save();
         if (pct >= 70) {
           playSound("win");
           launchConfetti();
-          awardXP(30, "Đạt " + pct + "% bài Quiz!");
+          awardXP(30, "Đạt " + pct + "% bài Quiz" + autoDoneLessonMsg);
         } else {
           playSound("finish");
         }
         renderQuizView();
+        renderLearnView();
+        renderProgressView();
       }
     }
 
-    function openLessonFlashcards(lessonId) {
-      fcLessonFilter = lessonId;
+    function openLessonFlashcards(lessonId, statusMode) {
+      fcLessonFilter = lessonId || "all";
+      fcStatusFilter = statusMode || "all";
+      fcShuffledIds = null;
       fcIdx = 0; fcFlipped = false;
       quizTabMode = "flashcards";
       quizSession.active = false;
@@ -24497,22 +24863,49 @@
           activeListHtml +
           hiddenHtml;
       } else if (quizTabMode === "flashcards") {
+        const allVocabTotal = getAllVocabPool();
+        const allUnknownCount = allVocabTotal.filter(function(v) { return !st.knownVocab[v.id]; }).length;
         const lessonsWithVocab = ALL_LESSONS.filter(function(l) { return (l.vocab || []).length > 0; });
+        const isGlobalUnknownActive = (fcLessonFilter === "all" && fcStatusFilter === "unknown");
+
         const filterChips = '<div class="filter-bar">' +
-          '<button class="chip ' + (fcLessonFilter === "all" ? "active" : "") + '" onclick="fcLessonFilter=\'all\';fcIdx=0;fcFlipped=false;renderQuizView()">Tất cả</button>' +
+          '<button class="chip ' + (isGlobalUnknownActive ? "ai-active" : "") + '" style="' + (!isGlobalUnknownActive && allUnknownCount > 0 ? "border-color:var(--danger);color:var(--danger-text);" : "") + '" onclick="setFlashcardFilter(\'all\',\'unknown\')">📌 Từ chưa thuộc (' + allUnknownCount + ')</button>' +
+          '<button class="chip ' + (fcLessonFilter === "all" && fcStatusFilter !== "unknown" ? "active" : "") + '" onclick="setFlashcardFilter(\'all\',\'all\')">Tất cả (' + allVocabTotal.length + ')</button>' +
           lessonsWithVocab.map(function(l) {
-            return '<button class="chip ' + (fcLessonFilter === l.lessonId ? "active" : "") + '" onclick="fcLessonFilter=\'' + l.lessonId + '\';fcIdx=0;fcFlipped=false;renderQuizView()">' + escHtml(l.title.split(":")[0]) + ' (' + l.vocab.length + ')</button>';
+            const unInL = (l.vocab || []).filter(function(v) { return !st.knownVocab[v.id]; }).length;
+            const mark = unInL === 0 ? "✓ " : "";
+            return '<button class="chip ' + (fcLessonFilter === l.lessonId ? "active" : "") + '" onclick="setFlashcardFilter(\'' + l.lessonId + '\', null)">' + mark + escHtml(l.title.split(":")[0]) + ' (' + unInL + '/' + l.vocab.length + ')</button>';
           }).join("") + '</div>';
 
-        const pool = fcLessonFilter === "all" ? getAllVocabPool() : (getLessonById(fcLessonFilter).vocab || []);
+        const scopeBase = getBaseFlashcardList();
+        const scopeUnknownCount = scopeBase.filter(function(v) { return !st.knownVocab[v.id]; }).length;
+        const scopeKnownCount = scopeBase.length - scopeUnknownCount;
+
+        const statusBar = '<div class="fc-status-bar">' +
+          '<button class="fc-status-btn ' + (fcStatusFilter === "unknown" ? "active-unknown" : "") + '" onclick="setFlashcardStatusFilter(\'unknown\')">🔴 Chưa thuộc (' + scopeUnknownCount + ')</button>' +
+          '<button class="fc-status-btn ' + (fcStatusFilter === "all" ? "active-all" : "") + '" onclick="setFlashcardStatusFilter(\'all\')">📚 Tất cả (' + scopeBase.length + ')</button>' +
+          '<button class="fc-status-btn ' + (fcStatusFilter === "known" ? "active-known" : "") + '" onclick="setFlashcardStatusFilter(\'known\')">✅ Đã thuộc (' + scopeKnownCount + ')</button>' +
+          '<button class="mini-pill-btn" style="margin-left:auto;" onclick="shuffleFlashcards()">🔀 Xáo</button>' +
+        '</div>';
+
+        const pool = getActiveFlashcardPool();
         if (!pool.length) {
-          body = filterChips + '<div class="card" style="text-align:center;">Chưa có từ vựng trong mục này.</div>';
+          const emptyMsg = fcStatusFilter === "unknown"
+            ? '<div style="font-size:38px;margin-bottom:6px;">🎉🏆</div><b>Tuyệt vời! Bạn đã thuộc hết toàn bộ từ vựng trong mục này!</b><p style="font-size:calc(12.5px * var(--fs));color:var(--muted);margin-top:6px;">Chọn buổi khác hoặc chuyển sang ôn toàn bộ từ chưa thuộc của cả 40 buổi.</p>' +
+              '<div class="btn-row" style="margin-top:12px;">' +
+                '<button class="btn btn-outline btn-sm" onclick="setFlashcardStatusFilter(\'all\')">📚 Ôn lại tất cả</button>' +
+                (allUnknownCount > 0 ? '<button class="btn btn-primary btn-sm" onclick="setFlashcardFilter(\'all\',\'unknown\')">📌 Chưa thuộc toàn khóa (' + allUnknownCount + ')</button>' : '<button class="btn btn-success btn-sm" onclick="setFlashcardFilter(\'all\',\'all\')">✨ Đã thuộc 100%!</button>') +
+              '</div>'
+            : '<div style="font-size:34px;margin-bottom:6px;">🃏</div><b>Chưa có thẻ nào trong mục này.</b><div style="margin-top:10px;"><button class="btn btn-primary btn-sm" onclick="setFlashcardStatusFilter(\'unknown\')">🔴 Học từ chưa thuộc ngay</button></div>';
+          body = filterChips + statusBar + '<div class="card" style="text-align:center;padding:24px 16px;">' + emptyMsg + '</div>';
         } else {
-          const c = pool[fcIdx % pool.length];
+          const safeIdx = fcIdx % pool.length;
+          const c = pool[safeIdx];
           const isK = !!st.knownVocab[c.id];
-          body = filterChips +
-            '<div style="display:flex;justify-content:space-between;font-size:calc(12.5px * var(--fs));color:var(--muted);"><span>Thẻ ' + ((fcIdx % pool.length) + 1) + '/' + pool.length + '</span><span>Đã thuộc: <b>' + Object.keys(st.knownVocab).length + '/' + getAllVocabPool().length + '</b></span></div>' +
-            buildFlashcard3DHtml("quiz", c, fcFlipped, isK ? "✓ Đã thuộc" : escHtml(c.pos), isK ? "badge-success" : "badge-primary") +
+          const lessonTag = (fcLessonFilter === "all" && c.lessonNum) ? ("Buổi " + c.lessonNum + " • ") : "";
+          body = filterChips + statusBar +
+            '<div style="display:flex;justify-content:space-between;font-size:calc(12.5px * var(--fs));color:var(--muted);"><span>Thẻ <b>' + (safeIdx + 1) + '/' + pool.length + '</b>' + (fcStatusFilter === "unknown" ? " (Chưa thuộc)" : "") + '</span><span>Đã thuộc: <b>' + Object.keys(st.knownVocab).length + '/' + allVocabTotal.length + '</b></span></div>' +
+            buildFlashcard3DHtml("quiz", c, fcFlipped, lessonTag + (isK ? "✓ Đã thuộc" : escHtml(c.pos)), isK ? "badge-success" : "badge-primary") +
             '<div class="btn-row">' +
               '<button class="btn btn-warn" onclick="commitFlashcardSwipe(\'quiz\',\'' + c.id + '\',false)">Cần ôn lại ↻</button>' +
               '<button class="btn btn-success" onclick="commitFlashcardSwipe(\'quiz\',\'' + c.id + '\',true)">Đã thuộc ✓</button>' +
@@ -24541,7 +24934,7 @@
 
       el.innerHTML = '<h2 style="font-size:calc(18px * var(--fs));font-weight:800;margin-bottom:10px;">Quiz & Kho Ôn tập</h2>' + subTabs + body;
       if (!quizSession.active && quizTabMode === "flashcards") {
-        const fcPool = fcLessonFilter === "all" ? getAllVocabPool() : (getLessonById(fcLessonFilter).vocab || []);
+        const fcPool = getActiveFlashcardPool();
         if (fcPool.length) bindFlashcardSwipe("quiz", fcPool[fcIdx % fcPool.length].id);
       }
     }
@@ -25091,8 +25484,8 @@
             (mockMode === "reading"
               ? '<div class="ex-box" style="white-space:pre-wrap;font-size:calc(13.5px * var(--fs));line-height:1.65;">' + escHtml(cur.passage) + '</div>'
               : '<div class="btn-row-3">' +
-                  '<button class="btn btn-primary btn-sm" onclick="speakText(mockListening.script, 0.9)">▶ Nghe chuẩn</button>' +
-                  '<button class="btn btn-outline btn-sm" onclick="speakText(mockListening.script, 0.72)">🐢 Nghe chậm</button>' +
+                  '<button class="btn btn-primary btn-sm" onclick="speakText(mockListening.script)">▶ Nghe chuẩn</button>' +
+                  '<button class="btn btn-outline btn-sm" onclick="speakText(mockListening.script, 'slow')">🐢 Nghe chậm</button>' +
                   '<button class="btn btn-outline btn-sm" onclick="stopSpeak()">⏹ Dừng</button>' +
                 '</div>' +
                 '<button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="mockShowScript=!mockShowScript;renderExamView()">' + (mockShowScript ? "Ẩn Tapescript" : "📜 Xem Tapescript (đối chiếu)") + '</button>' +
@@ -25283,7 +25676,12 @@
       }
       resetConfirmStep = false;
       const keepKey = st.geminiKey, keepTheme = st.theme, keepCustom = st.customLessons || {}, keepFs = st.fontScale || 1.12;
-      st = defaultState(); st.geminiKey = keepKey; st.theme = keepTheme; st.customLessons = keepCustom; st.fontScale = keepFs;
+      const keepSfx = { v: st.sfxVolume, p: st.sfxPreset, pi: st.sfxPitch };
+      const keepTts = { u: st.ttsVoiceURI, r: st.ttsRate, pi: st.ttsPitch, v: st.ttsVolume };
+      st = defaultState();
+      st.geminiKey = keepKey; st.theme = keepTheme; st.customLessons = keepCustom; st.fontScale = keepFs;
+      st.sfxVolume = keepSfx.v; st.sfxPreset = keepSfx.p; st.sfxPitch = keepSfx.pi;
+      st.ttsVoiceURI = keepTts.u; st.ttsRate = keepTts.r; st.ttsPitch = keepTts.pi; st.ttsVolume = keepTts.v;
       rebuildAllLessons();
       save(); updateTopBar(); renderAll();
       toast("Đã đặt lại tiến độ học tập!");
@@ -25339,7 +25737,7 @@
             '<input id="progFontRange" type="range" class="fs-range" min="85" max="160" step="5" value="' + Math.round((Number(st.fontScale) || 1.12) * 100) + '" oninput="setFontScale(Number(this.value)/100, true)">' +
             '<button class="btn btn-outline btn-sm" style="width:46px;flex-shrink:0;" onclick="adjustFontScale(0.05)">A+</button>' +
           '</div>' +
-          '<button class="btn btn-outline btn-sm" style="margin-top:6px;" onclick="openDisplayModal()">🎵 Mở bảng chỉnh Cỡ chữ & Nghe thử âm thanh</button>' +
+          '<button class="btn btn-outline btn-sm" style="margin-top:6px;" onclick="openDisplayModal()">🎛️ Chỉnh Cỡ chữ, Sound Effect & Giọng đọc thủ công</button>' +
         '</div>' +
 
         // In-App Lesson Importer & Standalone Index.html Exporter
