@@ -257,6 +257,9 @@
     .acc-item.open .acc-collapse {
       grid-template-rows: 1fr;
     }
+    .acc-instant .acc-collapse {
+      transition: none !important;
+    }
     .acc-collapse-inner {
       overflow: hidden;
     }
@@ -22039,6 +22042,7 @@
         sfxVolume: 1.0,
         sfxPreset: "studio",
         sfxPitch: 1.0,
+        sfxEngine: "auto",
         ttsVoiceURI: "",
         ttsRate: 0.92,
         ttsPitch: 1.0,
@@ -22092,6 +22096,9 @@
       }
       if (typeof rawObj.sfxPitch === "number" && !isNaN(rawObj.sfxPitch)) {
         merged.sfxPitch = Math.max(0.8, Math.min(1.25, Math.round(rawObj.sfxPitch * 100) / 100));
+      }
+      if (rawObj.sfxEngine === "auto" || rawObj.sfxEngine === "wav" || rawObj.sfxEngine === "webaudio") {
+        merged.sfxEngine = rawObj.sfxEngine;
       }
       if (typeof rawObj.ttsVoiceURI === "string") merged.ttsVoiceURI = rawObj.ttsVoiceURI;
       if (typeof rawObj.ttsRate === "number" && !isNaN(rawObj.ttsRate)) {
@@ -22211,19 +22218,410 @@
     // 7. GAMIFICATION: WEB AUDIO API, CONFETTI, XP, STREAK, QUESTS & BADGES
     // =========================================================================
     // =========================================================================
-    // STUDIO POLYPHONIC SOUND ENGINE (TỐI ƯU iOS SAFARI / WKWebView, 100% OFFLINE)
+    // DUAL-ENGINE STUDIO SOUND SYSTEM (OFFLINE PCM WAV + ZERO-LEAK WEBAUDIO)
+    // Khắc phục triệt để lỗi mất tiếng trên iOS WKWebView khi làm nhiều buổi Quiz
+    // hoặc sau khi dùng TTS đọc từ vựng / khóa màn hình / chuyển ứng dụng.
     // =========================================================================
     let audioCtx = null;
-    let audioMaster = null;
     let audioMasterGain = null;
     let lastSoundAt = 0;
+    let lastCtxTimeCheck = -1;
+    let lastWallTimeCheck = 0;
+    let audioDirtyAfterTts = false;
 
+    const IS_IOS_WEBKIT = (function() {
+      try {
+        const ua = navigator.userAgent || "";
+        return /iPad|iPhone|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      } catch (e) { return false; }
+    })();
+
+    // --- A. OFFLINE 16-BIT PCM WAV SYNTHESIZER & REUSABLE <audio> POOL ---
+    const wavUrlCache = {};
+    let wavCacheKeys = [];
+    let silentWavUrl = "";
+    const AUDIO_POOL_SIZE = 5;
+    const htmlAudioPool = [];
+    let htmlAudioCursor = 0;
+    let htmlAudioUnlocked = false;
+
+    function encodeFloat32ToWavUrl(samples, sampleRate) {
+      const len = samples.length;
+      const buf = new ArrayBuffer(44 + len * 2);
+      const view = new DataView(buf);
+      function writeStr(off, str) {
+        for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+      }
+      writeStr(0, "RIFF");
+      view.setUint32(4, 36 + len * 2, true);
+      writeStr(8, "WAVE");
+      writeStr(12, "fmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, "data");
+      view.setUint32(40, len * 2, true);
+      let offset = 44;
+      for (let i = 0; i < len; i++) {
+        let s = samples[i];
+        if (s > 1) s = 1;
+        else if (s < -1) s = -1;
+        view.setInt16(offset, s < 0 ? s * 32768 : s * 32767, true);
+        offset += 2;
+      }
+      const blob = new Blob([buf], { type: "audio/wav" });
+      return URL.createObjectURL(blob);
+    }
+
+    function getSilentWavUrl() {
+      if (!silentWavUrl) {
+        silentWavUrl = encodeFloat32ToWavUrl(new Float32Array(220), 22050);
+      }
+      return silentWavUrl;
+    }
+
+    function clearWavCache() {
+      wavCacheKeys.forEach(function(k) {
+        try { if (wavUrlCache[k]) URL.revokeObjectURL(wavUrlCache[k]); } catch (e) {}
+        delete wavUrlCache[k];
+      });
+      wavCacheKeys = [];
+    }
+
+    function addPcmTone(buf, sr, freq, startSec, durSec, opts) {
+      const o = opts || {};
+      const preset = st.sfxPreset || "studio";
+      const pitchMul = Math.max(0.8, Math.min(1.25, Number(st.sfxPitch) || 1.0));
+      const f0 = freq * pitchMul;
+      const f1 = o.slideTo ? (o.slideTo * pitchMul) : f0;
+      const vol = o.vol || 0.20;
+      let type = o.type || "triangle";
+      let atk = o.atk || 0.008;
+      let h2 = o.overtone2 !== undefined ? o.overtone2 : 0.24;
+      let h3 = o.overtone3 !== undefined ? o.overtone3 : 0.0;
+
+      if (preset === "warm") {
+        type = "sine";
+        atk = Math.max(atk, 0.014);
+        h2 = h2 * 0.42;
+        h3 = 0;
+      } else if (preset === "arcade") {
+        type = type === "sine" ? "triangle" : "sawtooth";
+        atk = Math.min(atk, 0.004);
+        h2 = Math.min(0.36, h2 * 1.25);
+        h3 = Math.max(h3, 0.10);
+      }
+
+      const startIdx = Math.max(0, Math.floor(startSec * sr));
+      const durSamples = Math.max(1, Math.floor(durSec * sr));
+      const endIdx = Math.min(buf.length, startIdx + durSamples);
+      const atkSamples = Math.max(1, Math.floor(atk * sr));
+      const fadeOutSamples = Math.max(1, Math.floor(0.010 * sr));
+      const twoPi = Math.PI * 2;
+      let phase = 0;
+
+      for (let i = startIdx; i < endIdx; i++) {
+        const local = i - startIdx;
+        const progress = local / durSamples;
+        let instFreq = f0;
+        if (f1 !== f0) {
+          const gp = Math.min(1, progress / 0.75);
+          instFreq = f0 * Math.pow(f1 / f0, gp);
+        }
+        phase += (twoPi * instFreq) / sr;
+
+        let env = 1;
+        if (local < atkSamples) {
+          env = local / atkSamples;
+        } else {
+          env = Math.exp(-4.6 * ((local - atkSamples) / Math.max(1, durSamples - atkSamples)));
+        }
+        const rem = endIdx - 1 - i;
+        if (rem < fadeOutSamples) env *= (rem / fadeOutSamples);
+
+        let wave = 0;
+        if (type === "sine") {
+          wave = Math.sin(phase);
+        } else if (type === "triangle") {
+          // Smooth harmonic triangle (mellow bell/marimba without harsh aliasing)
+          wave = Math.sin(phase) - 0.11 * Math.sin(3 * phase) + 0.04 * Math.sin(5 * phase);
+        } else {
+          // Band-limited bright arcade wave
+          wave = Math.sin(phase) + 0.45 * Math.sin(2 * phase) + 0.25 * Math.sin(3 * phase) + 0.12 * Math.sin(4 * phase);
+          wave *= 0.65;
+        }
+
+        // Higher overtones decay slightly faster for realistic acoustic warmth
+        const hDecay = Math.exp(-2.2 * progress);
+        let sample = wave;
+        if (h2 > 0) sample += h2 * hDecay * Math.sin(2 * phase);
+        if (h3 > 0) sample += h3 * hDecay * Math.sin(3 * phase);
+
+        buf[i] += sample * vol * env;
+      }
+    }
+
+    function addPcmFlipNoise(buf, sr, startSec, durSec, vol) {
+      const startIdx = Math.max(0, Math.floor(startSec * sr));
+      const durSamples = Math.max(1, Math.floor(durSec * sr));
+      const endIdx = Math.min(buf.length, startIdx + durSamples);
+      let lp = 0;
+      let hpPrev = 0;
+      let prevIn = 0;
+      for (let i = startIdx; i < endIdx; i++) {
+        const p = (i - startIdx) / durSamples;
+        const win = Math.sin(p * Math.PI);
+        const white = Math.random() * 2 - 1;
+        // Highpass + lowpass sweep for crisp paper flick
+        const hp = 0.72 * (hpPrev + white - prevIn);
+        prevIn = white;
+        hpPrev = hp;
+        const alpha = 0.18 + 0.35 * p;
+        lp = lp + alpha * (hp - lp);
+        buf[i] += lp * vol * win;
+      }
+    }
+
+    function getSoundNoteSpecs(kind, comboLevel) {
+      if (kind === "correct") {
+        return {
+          dur: 0.40,
+          notes: [
+            { f: 659.25, t: 0.00, d: 0.17, o: { vol: 0.24, type: "triangle", overtone2: 0.28, overtone3: 0.05 } },
+            { f: 987.77, t: 0.07, d: 0.30, o: { vol: 0.27, type: "sine", overtone2: 0.25, overtone3: 0.08 } }
+          ]
+        };
+      }
+      if (kind === "combo") {
+        const chords = [
+          [523.25, 659.25, 783.99],
+          [587.33, 739.99, 880.00],
+          [659.25, 830.61, 987.77],
+          [698.46, 880.00, 1046.50],
+          [783.99, 987.77, 1174.66],
+          [880.00, 1108.73, 1318.51]
+        ];
+        const idx = Math.max(0, Math.min((comboLevel || 2) - 2, chords.length - 1));
+        const triad = chords[idx];
+        return {
+          dur: 0.48,
+          notes: triad.map(function(freq, i) {
+            return {
+              f: freq, t: i * 0.055, d: i === 2 ? 0.34 : 0.18,
+              o: { vol: i === 2 ? 0.26 : 0.20, type: i === 2 ? "sine" : "triangle", overtone2: 0.26, overtone3: i === 2 ? 0.09 : 0.03 }
+            };
+          })
+        };
+      }
+      if (kind === "comboFire") {
+        const arp = [523.25, 659.25, 783.99, 987.77, 1046.50];
+        const list = arp.map(function(freq, i) {
+          return { f: freq, t: i * 0.048, d: 0.26 + i * 0.04, o: { vol: 0.22, type: "triangle", overtone2: 0.3, overtone3: 0.08 } };
+        });
+        [1318.51, 1567.98].forEach(function(freq) {
+          list.push({ f: freq, t: 0.24, d: 0.45, o: { vol: 0.16, type: "sine", overtone2: 0.2, overtone3: 0.06 } });
+        });
+        return { dur: 0.72, notes: list };
+      }
+      if (kind === "wrong") {
+        return {
+          dur: 0.42,
+          notes: [
+            { f: 311.13, t: 0.00, d: 0.16, o: { vol: 0.24, type: "triangle", cutoff: 950, overtone2: 0.10 } },
+            { f: 233.08, t: 0.11, d: 0.27, o: { vol: 0.27, type: "triangle", cutoff: 800, overtone2: 0.08, slideTo: 218 } }
+          ]
+        };
+      }
+      if (kind === "badge") {
+        const pickup = [392.00, 493.88, 587.33, 783.99];
+        const list = pickup.map(function(freq, i) {
+          return { f: freq, t: i * 0.07, d: 0.24, o: { vol: 0.20, type: "triangle", overtone2: 0.25, overtone3: 0.05 } };
+        });
+        [783.99, 987.77, 1174.66, 1567.98].forEach(function(freq, i) {
+          list.push({ f: freq, t: 0.29 + i * 0.02, d: 0.62, o: { vol: 0.15, type: "sine", overtone2: 0.22, overtone3: 0.08 } });
+        });
+        return { dur: 0.98, notes: list };
+      }
+      if (kind === "levelup") {
+        const seq = [
+          { f: 523.25, t: 0.00, d: 0.16, v: 0.21 },
+          { f: 659.25, t: 0.08, d: 0.16, v: 0.21 },
+          { f: 783.99, t: 0.16, d: 0.18, v: 0.23 },
+          { f: 1046.50, t: 0.25, d: 0.22, v: 0.24 },
+          { f: 783.99, t: 0.39, d: 0.14, v: 0.21 },
+          { f: 1046.50, t: 0.49, d: 0.72, v: 0.25 }
+        ];
+        const list = seq.map(function(n) {
+          return { f: n.f, t: n.t, d: n.d, o: { vol: n.v, type: "triangle", overtone2: 0.28, overtone3: 0.08 } };
+        });
+        [261.63, 392.00, 659.25, 987.77, 1174.66].forEach(function(f) {
+          list.push({ f: f, t: 0.49, d: 0.78, o: { vol: 0.12, type: "sine", overtone2: 0.15 } });
+        });
+        return { dur: 1.32, notes: list };
+      }
+      if (kind === "win") {
+        const melody = [523.25, 659.25, 783.99, 1046.50];
+        const list = melody.map(function(freq, i) {
+          return {
+            f: freq, t: i * 0.085, d: i === 3 ? 0.50 : 0.22,
+            o: { vol: i === 3 ? 0.25 : 0.20, type: "triangle", overtone2: 0.26, overtone3: i === 3 ? 0.08 : 0.04 }
+          };
+        });
+        [523.25, 659.25, 783.99].forEach(function(freq) {
+          list.push({ f: freq, t: 0.26, d: 0.48, o: { vol: 0.12, type: "sine", overtone2: 0.1 } });
+        });
+        return { dur: 0.80, notes: list };
+      }
+      if (kind === "finish") {
+        return {
+          dur: 0.64,
+          notes: [392.00, 440.00, 523.25].map(function(freq, i) {
+            return { f: freq, t: i * 0.10, d: i === 2 ? 0.40 : 0.18, o: { vol: 0.20, type: "sine", overtone2: 0.18 } };
+          })
+        };
+      }
+      if (kind === "star") {
+        return {
+          dur: 0.34,
+          notes: [
+            { f: 880.00, t: 0.00, d: 0.13, o: { vol: 0.18, type: "sine", overtone2: 0.22 } },
+            { f: 1318.51, t: 0.055, d: 0.24, o: { vol: 0.20, type: "sine", overtone2: 0.20, overtone3: 0.06 } }
+          ]
+        };
+      }
+      if (kind === "tap") {
+        return {
+          dur: 0.07,
+          notes: [
+            { f: 460, t: 0.00, d: 0.045, o: { vol: 0.11, type: "sine", overtone2: 0, slideTo: 620, atk: 0.004 } }
+          ]
+        };
+      }
+      if (kind === "flip") {
+        return {
+          dur: 0.12,
+          isFlip: true,
+          notes: [
+            { f: 340, t: 0.00, d: 0.035, o: { vol: 0.08, type: "triangle", overtone2: 0, slideTo: 520, atk: 0.003 } }
+          ]
+        };
+      }
+      return null;
+    }
+
+    function getOrBuildWavUrl(kind, comboLevel) {
+      const preset = st.sfxPreset || "studio";
+      const pitch = Math.round((Number(st.sfxPitch) || 1.0) * 100);
+      const volPct = Math.round((Number(st.sfxVolume) || 1.0) * 100);
+      const cBucket = kind === "combo" ? Math.max(2, Math.min(7, comboLevel || 2)) : 0;
+      const key = preset + "|" + pitch + "|" + volPct + "|" + kind + "|" + cBucket;
+      if (wavUrlCache[key]) return wavUrlCache[key];
+
+      const spec = getSoundNoteSpecs(kind, cBucket);
+      if (!spec) return "";
+      const sr = 22050;
+      const buf = new Float32Array(Math.ceil(spec.dur * sr));
+      if (spec.isFlip) addPcmFlipNoise(buf, sr, 0, 0.095, 0.22);
+      (spec.notes || []).forEach(function(n) {
+        addPcmTone(buf, sr, n.f, n.t, n.d, n.o);
+      });
+
+      // Bake manual sfxVolume directly into PCM waveform (so volume slider works even on iOS!)
+      const gainScale = Math.max(0.1, Math.min(1.5, Number(st.sfxVolume) || 1.0)) * 1.15;
+      for (let i = 0; i < buf.length; i++) {
+        buf[i] = Math.tanh(buf[i] * gainScale) * 0.94;
+      }
+
+      const url = encodeFloat32ToWavUrl(buf, sr);
+      if (wavCacheKeys.length > 36) {
+        const oldest = wavCacheKeys.shift();
+        try { if (wavUrlCache[oldest]) URL.revokeObjectURL(wavUrlCache[oldest]); } catch (e) {}
+        delete wavUrlCache[oldest];
+      }
+      wavUrlCache[key] = url;
+      wavCacheKeys.push(key);
+      return url;
+    }
+
+    function ensureHtmlAudioPool() {
+      if (htmlAudioPool.length) return;
+      for (let i = 0; i < AUDIO_POOL_SIZE; i++) {
+        const a = document.createElement("audio");
+        a.setAttribute("playsinline", "");
+        a.setAttribute("webkit-playsinline", "");
+        a.preload = "auto";
+        htmlAudioPool.push(a);
+      }
+    }
+
+    function unlockHtmlAudioPool() {
+      if (htmlAudioUnlocked) return;
+      ensureHtmlAudioPool();
+      const sil = getSilentWavUrl();
+      htmlAudioUnlocked = true;
+      for (let i = 0; i < htmlAudioPool.length; i++) {
+        try {
+          const a = htmlAudioPool[i];
+          if (!a.src) {
+            a.src = sil;
+            const pr = a.play();
+            if (pr && pr.then) {
+              pr.then(function() { a.pause(); a.currentTime = 0; }).catch(function() {});
+            }
+          }
+        } catch (e) {}
+      }
+    }
+
+    function playHtmlWav(kind, comboLevel, fallbackToWebAudio) {
+      try {
+        ensureHtmlAudioPool();
+        const url = getOrBuildWavUrl(kind, comboLevel);
+        if (!url) return false;
+        const a = htmlAudioPool[htmlAudioCursor % htmlAudioPool.length];
+        htmlAudioCursor = (htmlAudioCursor + 1) % htmlAudioPool.length;
+        try { a.pause(); } catch (e) {}
+        a.src = url;
+        a.volume = 1.0; // Volume already baked into PCM samples
+        try { a.currentTime = 0; } catch (e) {}
+        lastSoundAt = Date.now();
+        const pr = a.play();
+        if (pr && pr.catch) {
+          pr.catch(function() {
+            if (fallbackToWebAudio) playWebAudioDirect(kind, comboLevel, false);
+          });
+        }
+        return true;
+      } catch (e) {
+        if (fallbackToWebAudio) playWebAudioDirect(kind, comboLevel, false);
+        return false;
+      }
+    }
+
+    // --- B. ZERO-LEAK SELF-HEALING WEBAUDIO ENGINE ---
     function syncAudioMasterGain() {
       if (!audioCtx || !audioMasterGain) return;
       const v = Math.max(0.1, Math.min(1.5, Number(st.sfxVolume) || 1.0));
       try {
-        audioMasterGain.gain.setValueAtTime(0.92 * v, audioCtx.currentTime);
+        audioMasterGain.gain.setValueAtTime(0.85 * v, audioCtx.currentTime);
       } catch (e) {}
+    }
+
+    function resetWebAudioCtx() {
+      try {
+        if (audioCtx && audioCtx.state !== "closed") {
+          audioCtx.close().catch(function() {});
+        }
+      } catch (e) {}
+      audioCtx = null;
+      audioMasterGain = null;
+      lastCtxTimeCheck = -1;
+      lastWallTimeCheck = 0;
+      audioDirtyAfterTts = false;
     }
 
     function getAudioCtx(forceCreate) {
@@ -22231,24 +22629,28 @@
       try {
         const Ctx = window.AudioContext || window.webkitAudioContext;
         if (!Ctx) return null;
-        if (!audioCtx || audioCtx.state === "closed") {
-          audioCtx = new Ctx();
-          audioMaster = null;
-          audioMasterGain = null;
+        // Phát hiện AudioContext bị treo (currentTime đứng im) hoặc bị TTS ngắt trên iOS -> tạo mới sạch
+        if (audioCtx) {
+          const nowWall = Date.now();
+          const isStuck = (lastWallTimeCheck > 0 && (nowWall - lastWallTimeCheck) > 350 && audioCtx.currentTime === lastCtxTimeCheck && audioCtx.state === "running");
+          if (audioCtx.state === "closed" || audioCtx.state === "interrupted" || isStuck || (audioDirtyAfterTts && audioCtx.state !== "running")) {
+            resetWebAudioCtx();
+          }
         }
-        if (!audioMaster) {
-          const comp = audioCtx.createDynamicsCompressor();
-          comp.threshold.setValueAtTime(-14, audioCtx.currentTime);
-          comp.knee.setValueAtTime(18, audioCtx.currentTime);
-          comp.ratio.setValueAtTime(6, audioCtx.currentTime);
-          comp.attack.setValueAtTime(0.004, audioCtx.currentTime);
-          comp.release.setValueAtTime(0.15, audioCtx.currentTime);
+        if (!audioCtx) {
+          audioCtx = new Ctx();
+          audioMasterGain = null;
+          audioCtx.onstatechange = function() {
+            if (audioCtx && audioCtx.state === "interrupted") {
+              audioDirtyAfterTts = true;
+            }
+          };
+        }
+        if (!audioMasterGain) {
           const mg = audioCtx.createGain();
           const v = Math.max(0.1, Math.min(1.5, Number(st.sfxVolume) || 1.0));
-          mg.gain.setValueAtTime(0.92 * v, audioCtx.currentTime);
-          comp.connect(mg);
+          mg.gain.setValueAtTime(0.85 * v, audioCtx.currentTime);
           mg.connect(audioCtx.destination);
-          audioMaster = comp;
           audioMasterGain = mg;
         } else {
           syncAudioMasterGain();
@@ -22259,11 +22661,18 @@
 
     function unlockAudioOnGesture() {
       if (!st.soundOn) return;
+      unlockHtmlAudioPool();
       try {
         const ctx = getAudioCtx(false);
         if (!ctx) return;
         if (ctx.state === "suspended" || ctx.state === "interrupted") {
           ctx.resume().catch(function() {});
+          // Play 1-sample silent buffer synchronously to wake iOS audio hardware
+          const sb = ctx.createBuffer(1, 1, 22050);
+          const src = ctx.createBufferSource();
+          src.buffer = sb;
+          src.connect(ctx.destination);
+          src.start(0);
         }
       } catch (e) {}
     }
@@ -22272,12 +22681,21 @@
       document.addEventListener(evtName, unlockAudioOnGesture, { passive: true, capture: true });
     });
 
+    document.addEventListener("visibilitychange", function() {
+      if (!document.hidden && st.soundOn) {
+        audioDirtyAfterTts = true;
+        if (audioCtx && audioCtx.state !== "running") {
+          try { audioCtx.resume().catch(function() {}); } catch (e) {}
+        }
+      }
+    });
+
     function synthTone(ctx, dest, freq, startTime, dur, opts) {
       const o = opts || {};
       const preset = st.sfxPreset || "studio";
       const pitchMul = Math.max(0.8, Math.min(1.25, Number(st.sfxPitch) || 1.0));
       freq = freq * pitchMul;
-      const vol = o.vol || 0.16;
+      const vol = (o.vol || 0.16) * 0.72;
       let type = o.type || "triangle";
       let cutoff = o.cutoff || 3600;
       let atk = o.atk || 0.008;
@@ -22315,6 +22733,10 @@
       osc1.frequency.setValueAtTime(freq, startTime);
       if (slideTo > 0) osc1.frequency.exponentialRampToValueAtTime(slideTo, startTime + dur * 0.75);
       osc1.connect(filter);
+      // Tự động ngắt kết nối node sau khi phát xong -> ZERO memory/node leak sau 800 câu Quiz!
+      osc1.onended = function() {
+        try { osc1.disconnect(); filter.disconnect(); env.disconnect(); } catch (e) {}
+      };
       osc1.start(startTime);
       osc1.stop(startTime + dur + 0.03);
 
@@ -22327,6 +22749,7 @@
         g2.gain.setValueAtTime(overtone2, startTime);
         osc2.connect(g2);
         g2.connect(filter);
+        osc2.onended = function() { try { osc2.disconnect(); g2.disconnect(); } catch (e) {} };
         osc2.start(startTime);
         osc2.stop(startTime + dur + 0.03);
       }
@@ -22339,121 +22762,29 @@
         g3.gain.setValueAtTime(overtone3, startTime);
         osc3.connect(g3);
         g3.connect(filter);
+        osc3.onended = function() { try { osc3.disconnect(); g3.disconnect(); } catch (e) {} };
         osc3.start(startTime);
         osc3.stop(startTime + dur + 0.03);
       }
     }
 
-    function dispatchSoundSynth(ctx, kind, comboLevel) {
-      const dest = audioMaster || ctx.destination;
+    function dispatchWebAudioSynth(ctx, kind, comboLevel) {
+      const dest = audioMasterGain || ctx.destination;
       const now = ctx.currentTime + 0.005;
       lastSoundAt = Date.now();
+      lastCtxTimeCheck = ctx.currentTime;
+      lastWallTimeCheck = lastSoundAt;
+      audioDirtyAfterTts = false;
 
-      if (kind === "correct") {
-        // Duolingo-style crisp ascending 2-note celesta chime (E5 -> B5)
-        synthTone(ctx, dest, 659.25, now, 0.17, { vol: 0.16, type: "triangle", cutoff: 4200, overtone2: 0.28, overtone3: 0.05 });
-        synthTone(ctx, dest, 987.77, now + 0.07, 0.29, { vol: 0.18, type: "sine", cutoff: 5200, overtone2: 0.25, overtone3: 0.08 });
-      } else if (kind === "combo") {
-        // Escalating musical triad climbing with comboLevel (x2, x3, x4, x6...)
-        const chords = [
-          [523.25, 659.25, 783.99],   // C5 E5 G5
-          [587.33, 739.99, 880.00],   // D5 F#5 A5
-          [659.25, 830.61, 987.77],   // E5 G#5 B5
-          [698.46, 880.00, 1046.50],  // F5 A5 C6
-          [783.99, 987.77, 1174.66],  // G5 B5 D6
-          [880.00, 1108.73, 1318.51]  // A5 C#6 E6
-        ];
-        const idx = Math.max(0, Math.min((comboLevel || 2) - 2, chords.length - 1));
-        const triad = chords[idx];
-        triad.forEach(function(freq, i) {
-          synthTone(ctx, dest, freq, now + i * 0.055, i === 2 ? 0.34 : 0.18, {
-            vol: i === 2 ? 0.18 : 0.14,
-            type: i === 2 ? "sine" : "triangle",
-            cutoff: 5000,
-            overtone2: 0.26,
-            overtone3: i === 2 ? 0.09 : 0.03
-          });
-        });
-      } else if (kind === "comboFire") {
-        // Blazing sparkling arpeggio + radiant Cmaj7 shimmer chord (Combo x5, x10...)
-        const arp = [523.25, 659.25, 783.99, 987.77, 1046.50];
-        arp.forEach(function(freq, i) {
-          synthTone(ctx, dest, freq, now + i * 0.048, 0.26 + i * 0.04, {
-            vol: 0.15,
-            type: "triangle",
-            cutoff: 5400,
-            overtone2: 0.3,
-            overtone3: 0.08
-          });
-        });
-        [1318.51, 1567.98].forEach(function(freq) {
-          synthTone(ctx, dest, freq, now + 0.24, 0.45, { vol: 0.11, type: "sine", cutoff: 6400, overtone2: 0.2, overtone3: 0.06 });
-        });
-      } else if (kind === "wrong") {
-        // Soft, warm descending muted wooden marimba (D#4 -> A#3)
-        synthTone(ctx, dest, 311.13, now, 0.16, { vol: 0.16, type: "triangle", cutoff: 950, overtone2: 0.12 });
-        synthTone(ctx, dest, 233.08, now + 0.11, 0.26, { vol: 0.18, type: "triangle", cutoff: 800, overtone2: 0.08, slideTo: 218 });
-      } else if (kind === "badge") {
-        // Heroic shimmering achievement unlock fanfare (G4 -> B4 -> D5 -> G5 + sparkle chord)
-        const pickup = [392.00, 493.88, 587.33, 783.99];
-        pickup.forEach(function(freq, i) {
-          synthTone(ctx, dest, freq, now + i * 0.07, 0.24, { vol: 0.14, type: "triangle", cutoff: 4400, overtone2: 0.25, overtone3: 0.05 });
-        });
-        [783.99, 987.77, 1174.66, 1567.98].forEach(function(freq, i) {
-          synthTone(ctx, dest, freq, now + 0.29 + i * 0.02, 0.65, { vol: 0.11, type: "sine", cutoff: 6200, overtone2: 0.22, overtone3: 0.08 });
-        });
-      } else if (kind === "levelup") {
-        // Grand celebratory 6-note rank-up fanfare + rich Cmaj9 chord bloom
-        const seq = [
-          { f: 523.25, t: 0.00, d: 0.16, v: 0.15 },
-          { f: 659.25, t: 0.08, d: 0.16, v: 0.15 },
-          { f: 783.99, t: 0.16, d: 0.18, v: 0.16 },
-          { f: 1046.50, t: 0.25, d: 0.22, v: 0.17 },
-          { f: 783.99, t: 0.39, d: 0.14, v: 0.15 },
-          { f: 1046.50, t: 0.49, d: 0.78, v: 0.18 }
-        ];
-        seq.forEach(function(n) {
-          synthTone(ctx, dest, n.f, now + n.t, n.d, { vol: n.v, type: "triangle", cutoff: 5200, overtone2: 0.28, overtone3: 0.08 });
-        });
-        [261.63, 392.00, 659.25, 987.77, 1174.66].forEach(function(f) {
-          synthTone(ctx, dest, f, now + 0.49, 0.85, { vol: 0.085, type: "sine", cutoff: 4800, overtone2: 0.15 });
-        });
-      } else if (kind === "win") {
-        // Joyful 4-note victory melody + warm chord
-        const melody = [523.25, 659.25, 783.99, 1046.50];
-        melody.forEach(function(freq, i) {
-          synthTone(ctx, dest, freq, now + i * 0.085, i === 3 ? 0.52 : 0.22, {
-            vol: i === 3 ? 0.18 : 0.14,
-            type: "triangle",
-            cutoff: 4800,
-            overtone2: 0.26,
-            overtone3: i === 3 ? 0.08 : 0.04
-          });
-        });
-        [523.25, 659.25, 783.99].forEach(function(freq) {
-          synthTone(ctx, dest, freq, now + 0.26, 0.50, { vol: 0.08, type: "sine", cutoff: 3800, overtone2: 0.1 });
-        });
-      } else if (kind === "finish") {
-        // Soft encouraging resolution cadence (for scores < 70%)
-        [392.00, 440.00, 523.25].forEach(function(freq, i) {
-          synthTone(ctx, dest, freq, now + i * 0.10, i === 2 ? 0.40 : 0.18, { vol: 0.13, type: "sine", cutoff: 3200, overtone2: 0.18 });
-        });
-      } else if (kind === "star") {
-        // Delicate twinkling 2-note bell (starring / marking vocab known)
-        synthTone(ctx, dest, 880.00, now, 0.13, { vol: 0.12, type: "sine", cutoff: 5200, overtone2: 0.22 });
-        synthTone(ctx, dest, 1318.51, now + 0.055, 0.24, { vol: 0.14, type: "sine", cutoff: 6000, overtone2: 0.2, overtone3: 0.06 });
-      } else if (kind === "tap") {
-        // Ultra-subtle crisp UI pop
-        synthTone(ctx, dest, 460, now, 0.045, { vol: 0.06, type: "sine", cutoff: 2200, overtone2: 0.0, slideTo: 620, atk: 0.004 });
-      } else if (kind === "flip") {
-        // Realistic soft paper flick swoosh + tiny woody tick
+      const spec = getSoundNoteSpecs(kind, comboLevel);
+      if (!spec) return;
+      if (spec.isFlip) {
         const dur = 0.095;
         const bufLen = Math.floor(ctx.sampleRate * dur);
         const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
         const chData = buf.getChannelData(0);
         for (let i = 0; i < bufLen; i++) {
-          const envShape = Math.sin((i / bufLen) * Math.PI);
-          chData[i] = (Math.random() * 2 - 1) * envShape;
+          chData[i] = (Math.random() * 2 - 1) * Math.sin((i / bufLen) * Math.PI);
         }
         const srcNode = ctx.createBufferSource();
         srcNode.buffer = buf;
@@ -22463,30 +22794,59 @@
         filter.frequency.exponentialRampToValueAtTime(2600, now + dur);
         filter.Q.value = 1.5;
         const fg = ctx.createGain();
-        fg.gain.setValueAtTime(0.10, now);
+        fg.gain.setValueAtTime(0.11, now);
         fg.gain.exponentialRampToValueAtTime(0.001, now + dur);
         srcNode.connect(filter);
         filter.connect(fg);
         fg.connect(dest);
+        srcNode.onended = function() { try { srcNode.disconnect(); filter.disconnect(); fg.disconnect(); } catch (e) {} };
         srcNode.start(now);
         srcNode.stop(now + dur + 0.01);
-        synthTone(ctx, dest, 340, now, 0.032, { vol: 0.045, type: "triangle", cutoff: 1400, overtone2: 0, slideTo: 520, atk: 0.003 });
+      }
+      (spec.notes || []).forEach(function(n) {
+        synthTone(ctx, dest, n.f, now + n.t, n.d, n.o);
+      });
+    }
+
+    function playWebAudioDirect(kind, comboLevel, allowWavFallback) {
+      const ctx = getAudioCtx(false);
+      if (!ctx) {
+        if (allowWavFallback) playHtmlWav(kind, comboLevel, false);
+        return;
+      }
+      try {
+        if (ctx.state === "running") {
+          dispatchWebAudioSynth(ctx, kind, comboLevel);
+        } else {
+          // Kích hoạt lại WebAudio trong nền, đồng thời phát ngay bằng HTML5 WAV nếu cần để không lỡ nhịp
+          ctx.resume().then(function() {
+            if (st.soundOn && !allowWavFallback) dispatchWebAudioSynth(ctx, kind, comboLevel);
+          }).catch(function() {});
+          if (allowWavFallback) {
+            playHtmlWav(kind, comboLevel, false);
+          } else {
+            dispatchWebAudioSynth(ctx, kind, comboLevel);
+          }
+        }
+      } catch (e) {
+        if (allowWavFallback) playHtmlWav(kind, comboLevel, false);
       }
     }
 
     function playSound(kind, comboLevel) {
       if (!st.soundOn) return;
-      const ctx = getAudioCtx(false);
-      if (!ctx) return;
-      try {
-        if (ctx.state === "running") {
-          dispatchSoundSynth(ctx, kind, comboLevel);
-        } else {
-          ctx.resume().then(function() {
-            if (st.soundOn) dispatchSoundSynth(ctx, kind, comboLevel);
-          }).catch(function() {});
-        }
-      } catch (e) {}
+      const mode = st.sfxEngine || "auto";
+      // Trên iPhone/iOS WKWebView: ưu tiên HTML5 PCM WAV (không bị treo sau TTS hay mất tiếng ở Buổi 3, 4...)
+      if (mode === "wav" || (mode === "auto" && (IS_IOS_WEBKIT || audioDirtyAfterTts))) {
+        playHtmlWav(kind, comboLevel, true);
+        return;
+      }
+      if (mode === "webaudio") {
+        playWebAudioDirect(kind, comboLevel, false);
+        return;
+      }
+      // Desktop Auto: WebAudio sạch node + tự fallback sang PCM WAV nếu AudioContext bị treo
+      playWebAudioDirect(kind, comboLevel, true);
     }
 
     function playQuizAnswerSound(isCorrect, comboVal) {
@@ -22501,6 +22861,20 @@
       } else {
         playSound("correct", 1);
       }
+    }
+
+    function repairAudioEngineNow() {
+      st.soundOn = true;
+      clearWavCache();
+      resetWebAudioCtx();
+      htmlAudioUnlocked = false;
+      unlockHtmlAudioPool();
+      getAudioCtx(true);
+      save();
+      updateTopBar();
+      renderDisplayModal();
+      playSound("win");
+      toast("🔧 Đã khởi động lại bộ âm thanh thành công!");
     }
 
     // --- BỘ XỬ LÝ LẬT 3D & VUỐT CHUYỂN THẺ FLASHCARD (DÙNG CHUNG CHO QUIZ & HỌC NHANH 15') ---
@@ -22846,6 +23220,7 @@
 
     function setSfxVolume(val, silent) {
       st.sfxVolume = Math.max(0.1, Math.min(1.5, Math.round(Number(val) * 100) / 100));
+      clearWavCache();
       syncAudioMasterGain();
       save();
       const lbl = document.getElementById("sfxVolPct");
@@ -22855,6 +23230,7 @@
 
     function setSfxPreset(preset) {
       st.sfxPreset = preset;
+      clearWavCache();
       save();
       renderDisplayModal();
       testSoundEffect("combo", 3);
@@ -22862,10 +23238,20 @@
 
     function setSfxPitch(val, silent) {
       st.sfxPitch = Math.max(0.8, Math.min(1.25, Math.round(Number(val) * 100) / 100));
+      clearWavCache();
       save();
       const lbl = document.getElementById("sfxPitchVal");
       if (lbl) lbl.textContent = st.sfxPitch.toFixed(2) + "x";
       if (!silent) testSoundEffect("correct", 1);
+    }
+
+    function setSfxEngine(mode) {
+      st.sfxEngine = mode;
+      clearWavCache();
+      resetWebAudioCtx();
+      save();
+      renderDisplayModal();
+      testSoundEffect("correct", 1);
     }
 
     function getAvailableEnglishVoices() {
@@ -23040,6 +23426,13 @@
             '<button class="btn btn-outline btn-sm" onclick="testSoundEffect(\'badge\',0)">🏅 Danh hiệu</button>' +
             '<button class="btn btn-outline btn-sm" onclick="testSoundEffect(\'levelup\',0)">👑 Thăng cấp</button>' +
           '</div>' +
+          '<div class="slider-label-row" style="margin-top:10px;"><span>Chế độ phát (Chống mất tiếng iPhone)</span></div>' +
+          '<div class="phase-filter-row" style="margin-top:4px;margin-bottom:8px;">' +
+            '<button class="phase-chip ' + ((st.sfxEngine || "auto") === "auto" ? "active" : "") + '" onclick="setSfxEngine(\'auto\')">⚡ Tự động</button>' +
+            '<button class="phase-chip ' + (st.sfxEngine === "wav" ? "active" : "") + '" onclick="setSfxEngine(\'wav\')">📱 WAV iPhone</button>' +
+            '<button class="phase-chip ' + (st.sfxEngine === "webaudio" ? "active" : "") + '" onclick="setSfxEngine(\'webaudio\')">💻 WebAudio</button>' +
+          '</div>' +
+          '<button class="btn btn-outline btn-sm" onclick="repairAudioEngineNow()">🔧 Khởi động lại âm thanh nếu bị mất tiếng</button>' +
         '</div>' +
 
         // 3. MANUAL TTS VOICE CONTROLS
@@ -23131,6 +23524,9 @@
         } else {
           u.lang = "en-US";
         }
+        audioDirtyAfterTts = true;
+        u.onend = function() { audioDirtyAfterTts = true; };
+        u.onerror = function() { audioDirtyAfterTts = true; };
         window.speechSynthesis.speak(u);
       } catch (e) { toast("Không thể phát âm thanh lúc này."); }
     }
@@ -23781,18 +24177,38 @@
       window.scrollTo(0, prevY);
     }
 
+    function runInstantCollapseAndScroll(collapseWork, targetId) {
+      const view = document.getElementById("view-learn");
+      if (view) view.classList.add("acc-instant");
+      collapseWork();
+      if (view) { void view.offsetHeight; }
+      const target = document.getElementById(targetId) || document.getElementById("lessonTheoryOverview") || document.getElementById("activeLessonCard");
+      if (target) scrollElementBelowTopbar(target);
+      setTimeout(function() {
+        if (view) view.classList.remove("acc-instant");
+      }, 60);
+    }
+
     function toggleSectionAccordion(secId, fromBottom) {
       const el = document.getElementById("sec_" + secId);
       const nextOpen = !openSectionsMap[secId];
       openSectionsMap[secId] = nextOpen;
       playSound("tap");
-      if (el) {
+      if (!el) return;
+      if (!nextOpen && fromBottom) {
+        // Bấm nút "▲ Thu gọn mục này" -> đóng gọn thẻ và thu ngay về màn hình tổng quan Lý thuyết & Từ vựng
+        runInstantCollapseAndScroll(function() {
+          el.classList.remove("open");
+        }, "lessonTheoryOverview");
+      } else {
         el.classList.toggle("open", nextOpen);
         if (!nextOpen) {
           const topbar = document.querySelector(".topbar");
           const topLimit = (topbar ? topbar.getBoundingClientRect().height : 64) + 12;
-          if (fromBottom || el.getBoundingClientRect().top < topLimit) {
-            setTimeout(function() { scrollElementBelowTopbar(el); }, 40);
+          if (el.getBoundingClientRect().top < topLimit) {
+            setTimeout(function() {
+              scrollElementBelowTopbar(document.getElementById("lessonTheoryOverview") || el);
+            }, 60);
           }
         }
       }
@@ -23802,11 +24218,13 @@
       vocabSectionOpen = !vocabSectionOpen;
       playSound("tap");
       const el = document.getElementById("vocabSectionCard");
-      if (el) {
+      if (!el) return;
+      if (!vocabSectionOpen && fromBottom) {
+        runInstantCollapseAndScroll(function() {
+          el.classList.remove("open");
+        }, "lessonTheoryOverview");
+      } else {
         el.classList.toggle("open", vocabSectionOpen);
-        if (!vocabSectionOpen && fromBottom) {
-          setTimeout(function() { scrollElementBelowTopbar(el); }, 40);
-        }
       }
     }
 
@@ -23814,11 +24232,13 @@
       skillsSectionOpen = !skillsSectionOpen;
       playSound("tap");
       const el = document.getElementById("skillsPracticeCard");
-      if (el) {
+      if (!el) return;
+      if (!skillsSectionOpen && fromBottom) {
+        runInstantCollapseAndScroll(function() {
+          el.classList.remove("open");
+        }, "lessonTheoryOverview");
+      } else {
         el.classList.toggle("open", skillsSectionOpen);
-        if (!skillsSectionOpen && fromBottom) {
-          setTimeout(function() { scrollElementBelowTopbar(el); }, 40);
-        }
       }
     }
 
@@ -23826,33 +24246,34 @@
       tipsSectionOpen = !tipsSectionOpen;
       playSound("tap");
       const el = document.getElementById("tipsSectionCard");
-      if (el) {
+      if (!el) return;
+      if (!tipsSectionOpen && fromBottom) {
+        runInstantCollapseAndScroll(function() {
+          el.classList.remove("open");
+        }, "lessonTheoryOverview");
+      } else {
         el.classList.toggle("open", tipsSectionOpen);
-        if (!tipsSectionOpen && fromBottom) {
-          setTimeout(function() { scrollElementBelowTopbar(el); }, 40);
-        }
       }
     }
 
     function collapseAllLessonSections() {
       const lesson = getLessonById(st.activeLessonId);
-      (lesson.sections || []).forEach(function(s) {
-        openSectionsMap[s.secId] = false;
-        const el = document.getElementById("sec_" + s.secId);
-        if (el) el.classList.remove("open");
-      });
-      vocabSectionOpen = false;
-      skillsSectionOpen = false;
-      tipsSectionOpen = false;
-      ["vocabSectionCard", "skillsPracticeCard", "tipsSectionCard"].forEach(function(id) {
-        const el = document.getElementById(id);
-        if (el) el.classList.remove("open");
-      });
       playSound("tap");
-      toast("Đã đóng gọn toàn bộ mục học tập!");
-      setTimeout(function() {
-        scrollElementBelowTopbar(document.getElementById("activeLessonCard"));
-      }, 60);
+      runInstantCollapseAndScroll(function() {
+        (lesson.sections || []).forEach(function(s) {
+          openSectionsMap[s.secId] = false;
+          const el = document.getElementById("sec_" + s.secId);
+          if (el) el.classList.remove("open");
+        });
+        vocabSectionOpen = false;
+        skillsSectionOpen = false;
+        tipsSectionOpen = false;
+        ["vocabSectionCard", "skillsPracticeCard", "tipsSectionCard"].forEach(function(id) {
+          const el = document.getElementById(id);
+          if (el) el.classList.remove("open");
+        });
+      }, "lessonTheoryOverview");
+      toast("Đã thu gọn về tổng quan lý thuyết & từ vựng!");
     }
 
     function toggleSectionDone(secId, lessonId) {
@@ -23964,6 +24385,7 @@
 
       const lessonDone = !!st.completedLessons[lesson.lessonId];
       const qCount = (lesson.quizzes || []).length;
+      const lessonMistakesCount = getLessonMistakeQuizzes(lesson.lessonId).length;
 
       // Lesson content HTML
       let deepContentHtml = "";
@@ -24044,7 +24466,10 @@
           : "";
 
         deepContentHtml =
-          '<div class="section-title">📚 Lý thuyết trọng tâm & Công thức (Bấm mở từng thẻ)</div>' +
+          '<div id="lessonTheoryOverview" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 8px;">' +
+            '<div class="section-title" style="margin:0;">📚 Lý thuyết trọng tâm & Công thức (Bấm mở từng thẻ)</div>' +
+            '<button class="mini-pill-btn" style="flex-shrink:0;" onclick="collapseAllLessonSections()">▲ Thu gọn hết</button>' +
+          '</div>' +
           secsHtml +
           '<div class="acc-item ' + (vocabSectionOpen ? "open" : "") + '" id="vocabSectionCard">' +
             '<button class="acc-hdr" onclick="toggleVocabAccordion(false)">' +
@@ -24071,6 +24496,9 @@
               '<button id="lessonDoneBtnBottom" class="btn ' + (lessonDone ? "btn-outline" : "btn-success") + ' btn-sm" onclick="toggleLessonComplete(\'' + lesson.lessonId + '\',\'lessonDoneBtnBottom\')">' + (lessonDone ? "Đã xong buổi ✓" : "✓ Chốt xong buổi (+50 XP)") + '</button>' +
             '</div>' +
             '<button class="btn btn-primary" style="margin-top:8px;" onclick="launchLessonQuiz(\'' + lesson.lessonId + '\')">📝 Làm đủ ' + (qCount || 20) + ' câu Quiz buổi này →</button>' +
+            (lessonMistakesCount > 0
+              ? '<button class="btn btn-danger-soft btn-sm" style="margin-top:7px;" onclick="launchLessonMistakesQuiz(\'' + lesson.lessonId + '\')">🔥 Làm riêng ' + lessonMistakesCount + ' câu sai buổi này</button>'
+              : '') +
           '</div>';
       } else {
         const pairNum = lesson.num % 2 === 0 ? Math.max(5, lesson.num - 1) : lesson.num;
@@ -24139,6 +24567,9 @@
             '<button class="btn btn-primary" onclick="launchLessonQuiz(\'' + lesson.lessonId + '\')">📝 Làm ' + (qCount || "Quiz") + ' câu Quiz buổi này</button>' +
             '<button id="lessonDoneBtnTop" class="btn ' + (lessonDone ? "btn-outline" : "btn-success") + '" onclick="toggleLessonComplete(\'' + lesson.lessonId + '\',\'lessonDoneBtnTop\')">' + (lessonDone ? "Đã xong buổi ✓" : "Chốt xong buổi (+50 XP)") + '</button>' +
           '</div>' +
+          (lessonMistakesCount > 0
+            ? '<button class="btn btn-danger-soft btn-sm" style="margin-top:8px;" onclick="launchLessonMistakesQuiz(\'' + lesson.lessonId + '\')">🔥 Làm riêng ' + lessonMistakesCount + ' câu sai buổi này</button>'
+            : '') +
         '</div>' +
         renderLesson4SkillsCard(lesson) +
         deepContentHtml;
@@ -24396,8 +24827,10 @@
       count: 20
     };
 
-    // Mistake Bank UI toggle
+    // Mistake Bank & By-Lesson Quiz filter state
     let showHiddenMistakes = false;
+    let mistakeLessonFilter = "all"; // "all" | "lesson_01" ...
+    let quizLessonFilter = "all";    // "mistakes" | "all" | "done" | "todo" 
 
     // Flashcard state
     let fcLessonFilter = "lesson_01";
@@ -24523,6 +24956,64 @@
       startQuizRunner(pool, "Quiz " + lesson.title.split(":")[0] + " (" + pool.length + " câu)", lessonId, "");
     }
 
+    function getLessonMistakeQuizzes(lessonId) {
+      if (!lessonId) return [];
+      const lesson = getLessonById(lessonId);
+      const lessonAiQs = (st.aiQuizzes || []).filter(function(q) { return q.lessonId === lessonId; });
+      const pool = (lesson.quizzes || []).map(function(q) {
+        return Object.assign({}, q, { lessonId: lesson.lessonId, lessonTitle: lesson.title });
+      }).concat(lessonAiQs);
+      return pool.filter(function(q) {
+        return !!st.mistakes[q.quizId];
+      }).sort(function(a, b) {
+        return (st.mistakes[b.quizId].wrongCount || 1) - (st.mistakes[a.quizId].wrongCount || 1);
+      });
+    }
+
+    function launchLessonMistakesQuiz(lessonId) {
+      const lesson = getLessonById(lessonId);
+      const qs = getLessonMistakeQuizzes(lessonId);
+      if (!qs.length) {
+        toast(lesson.title.split(":")[0] + " hiện không có câu sai nào — tuyệt vời!");
+        return;
+      }
+      selectedQuizLessonId = lessonId;
+      switchTab("quiz");
+      startQuizRunner(
+        qs,
+        "Câu sai " + lesson.title.split(":")[0] + " (" + qs.length + " câu)",
+        "mistakes_" + lessonId,
+        "Đang ôn riêng " + qs.length + " câu từng làm sai của " + lesson.title.split(":")[0] + ". Trả lời đúng xong bấm ✅ Đã thuộc kỹ để gỡ khỏi sổ sai."
+      );
+    }
+
+    function launchSessionWrongQuiz() {
+      const ids = Array.isArray(quizSession.wrongIds) ? quizSession.wrongIds : [];
+      const qs = ids.map(getQuizById).filter(Boolean);
+      if (!qs.length) {
+        toast("Phiên vừa rồi bạn không sai câu nào!");
+        return;
+      }
+      startQuizRunner(
+        qs,
+        "Ôn ngay " + qs.length + " câu vừa sai",
+        "mistakes_session",
+        "Làm lại ngay các câu vừa chọn sai để ghi nhớ sâu!"
+      );
+    }
+
+    function setQuizLessonFilter(val) {
+      quizLessonFilter = val;
+      playSound("tap");
+      renderQuizView();
+    }
+
+    function setMistakeLessonFilter(val) {
+      mistakeLessonFilter = val;
+      playSound("tap");
+      renderQuizView();
+    }
+
     function startQuizRunner(questions, title, modeKey, notice) {
       quizSession = {
         active: true,
@@ -24530,6 +25021,7 @@
         modeKey: modeKey,
         notice: notice || "",
         list: questions,
+        wrongIds: [],
         idx: 0,
         sel: null,
         score: 0,
@@ -24580,7 +25072,11 @@
       startQuizRunner(chosen, "Đề Trộn Tùy Chỉnh (" + chosen.length + " câu)", "mix", notice);
     }
 
-    function launchMistakesQuiz() {
+    function launchMistakesQuiz(lessonFilter) {
+      if (lessonFilter && lessonFilter !== "all") {
+        launchLessonMistakesQuiz(lessonFilter);
+        return;
+      }
       const ids = Object.keys(st.mistakes).sort(function(a, b) {
         return (st.mistakes[b].wrongCount || 1) - (st.mistakes[a].wrongCount || 1);
       });
@@ -24610,6 +25106,8 @@
         awardXP(5 + (quizSession.combo >= 3 ? 3 : 0));
       } else {
         quizSession.combo = 0;
+        if (!Array.isArray(quizSession.wrongIds)) quizSession.wrongIds = [];
+        if (q.quizId && quizSession.wrongIds.indexOf(q.quizId) === -1) quizSession.wrongIds.push(q.quizId);
         recordMistake(q.quizId);
         playQuizAnswerSound(false, 0);
       }
@@ -24621,6 +25119,7 @@
       if (quizSession.idx + 1 < quizSession.list.length) {
         quizSession.idx++;
         quizSession.sel = null;
+        playSound("tap");
         renderQuizView();
       } else {
         quizSession.finished = true;
@@ -24671,6 +25170,9 @@
           '<h3 style="font-size:calc(18px * var(--fs));font-weight:800;">Hoàn thành: ' + escHtml(quizSession.title) + '</h3>' +
           '<div style="font-size:32px;font-weight:900;color:var(--primary);margin:10px 0;">' + quizSession.score + ' / ' + quizSession.list.length + ' (' + pct + '%)</div>' +
           '<p style="font-size:calc(13px * var(--fs));color:var(--muted);margin-bottom:14px;">Combo cao nhất: <b>x' + quizSession.maxComboRun + '</b> • Các câu làm sai đã tự động lưu vào Sổ tay câu sai.</p>' +
+          ((quizSession.wrongIds && quizSession.wrongIds.length)
+            ? '<button class="btn btn-danger" style="margin-bottom:8px;" onclick="launchSessionWrongQuiz()">🔥 Làm riêng ' + quizSession.wrongIds.length + ' câu vừa sai ngay</button>'
+            : '') +
           '<div class="btn-row">' +
             '<button class="btn btn-outline" onclick="quizSession.active=false;renderQuizView()">← Quay lại menu</button>' +
             '<button class="btn btn-primary" onclick="startQuizRunner(quizSession.list.slice().sort(function(){return Math.random()-0.5;}), quizSession.title, quizSession.modeKey, \'\')">🔄 Làm lại đề này</button>' +
@@ -24741,24 +25243,60 @@
       if (quizSession.active) {
         body = renderQuizRunnerUI();
       } else if (quizTabMode === "byLesson") {
-        // Danh sách chọn chính xác từng buổi học
-        const cardsHtml = ALL_LESSONS.map(function(l) {
+        // Danh sách chọn chính xác từng buổi học + Lọc nhanh buổi có câu sai (giống Flashcard)
+        const readyLessons = ALL_LESSONS.filter(function(l) {
           const aiForL = (st.aiQuizzes || []).filter(function(q) { return q.lessonId === l.lessonId; }).length;
-          const totalQ = (l.quizzes || []).length + aiForL;
-          const best = st.lessonBestScores[l.lessonId];
-          if (!l.hasFullContent && aiForL === 0) return ""; // Liệt kê nhóm sẵn sàng trước
-          return '<div class="card" style="padding:13px 14px;margin-bottom:10px;">' +
-            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
-              '<span class="badge badge-primary">Tuần ' + l.week + ' • ' + totalQ + ' câu Quiz</span>' +
-              (best ? '<span class="badge badge-success">Cao nhất: ' + best.best + '/' + best.total + '</span>' : '<span class="badge badge-muted">Chưa làm</span>') +
-            '</div>' +
-            '<div style="font-size:calc(14.5px * var(--fs));font-weight:800;margin:6px 0 8px;">' + escHtml(l.title) + '</div>' +
-            '<div class="btn-row" style="margin-top:0;">' +
-              '<button class="btn btn-primary btn-sm" onclick="launchLessonQuiz(\'' + l.lessonId + '\')">▶ Làm đủ ' + totalQ + ' câu Quiz</button>' +
-              '<button class="btn btn-outline btn-sm" onclick="openLessonFlashcards(\'' + l.lessonId + '\')">🃏 Ôn Flashcard</button>' +
-            '</div>' +
-          '</div>';
-        }).join("");
+          return l.hasFullContent || aiForL > 0;
+        });
+        const lessonsWithMistakes = readyLessons.filter(function(l) { return getLessonMistakeQuizzes(l.lessonId).length > 0; });
+        const doneQuizLessons = readyLessons.filter(function(l) { return !!st.lessonBestScores[l.lessonId]; });
+        const todoQuizLessons = readyLessons.filter(function(l) { return !st.lessonBestScores[l.lessonId]; });
+
+        const quizStatusBar = '<div class="fc-status-bar">' +
+          '<button class="fc-status-btn ' + (quizLessonFilter === "mistakes" ? "active-unknown" : "") + '" onclick="setQuizLessonFilter(\'mistakes\')">🔴 Có câu sai (' + lessonsWithMistakes.length + ')</button>' +
+          '<button class="fc-status-btn ' + (quizLessonFilter === "all" ? "active-all" : "") + '" onclick="setQuizLessonFilter(\'all\')">📚 Tất cả (' + readyLessons.length + ')</button>' +
+          '<button class="fc-status-btn ' + (quizLessonFilter === "done" ? "active-known" : "") + '" onclick="setQuizLessonFilter(\'done\')">✅ Đã làm (' + doneQuizLessons.length + ')</button>' +
+          '<button class="fc-status-btn ' + (quizLessonFilter === "todo" ? "active-all" : "") + '" onclick="setQuizLessonFilter(\'todo\')">○ Chưa làm (' + todoQuizLessons.length + ')</button>' +
+        '</div>';
+
+        const visibleLessons = quizLessonFilter === "mistakes"
+          ? lessonsWithMistakes
+          : quizLessonFilter === "done"
+            ? doneQuizLessons
+            : quizLessonFilter === "todo"
+              ? todoQuizLessons
+              : readyLessons;
+
+        const cardsHtml = visibleLessons.length
+          ? visibleLessons.map(function(l) {
+              const aiForL = (st.aiQuizzes || []).filter(function(q) { return q.lessonId === l.lessonId; }).length;
+              const totalQ = (l.quizzes || []).length + aiForL;
+              const best = st.lessonBestScores[l.lessonId];
+              const mQs = getLessonMistakeQuizzes(l.lessonId);
+              const mCount = mQs.length;
+              return '<div class="card" style="padding:13px 14px;margin-bottom:10px;' + (mCount > 0 ? "border-left:4px solid var(--danger);" : "") + '">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">' +
+                  '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">' +
+                    '<span class="badge badge-primary">Tuần ' + l.week + ' • ' + totalQ + ' câu Quiz</span>' +
+                    (mCount > 0 ? '<span class="badge badge-danger">❌ Sai ' + mCount + ' câu</span>' : '') +
+                  '</div>' +
+                  (best ? '<span class="badge badge-success">Cao nhất: ' + best.best + '/' + best.total + '</span>' : '<span class="badge badge-muted">Chưa làm</span>') +
+                '</div>' +
+                '<div style="font-size:calc(14.5px * var(--fs));font-weight:800;margin:6px 0 8px;">' + escHtml(l.title) + '</div>' +
+                '<div class="btn-row" style="margin-top:0;">' +
+                  '<button class="btn btn-primary btn-sm" onclick="launchLessonQuiz(\'' + l.lessonId + '\')">▶ Làm đủ ' + totalQ + ' câu Quiz</button>' +
+                  '<button class="btn btn-outline btn-sm" onclick="openLessonFlashcards(\'' + l.lessonId + '\')">🃏 Ôn Flashcard</button>' +
+                '</div>' +
+                (mCount > 0
+                  ? '<button class="btn btn-danger-soft btn-sm" style="margin-top:7px;" onclick="launchLessonMistakesQuiz(\'' + l.lessonId + '\')">🔥 Làm riêng ' + mCount + ' câu sai buổi này</button>'
+                  : '') +
+              '</div>';
+            }).join("")
+          : '<div class="card" style="text-align:center;padding:24px 16px;">' +
+              (quizLessonFilter === "mistakes"
+                ? '<div style="font-size:36px;margin-bottom:6px;">🎉✨</div><b>Tuyệt vời! Hiện không có buổi nào còn câu sai!</b><p style="font-size:calc(12.5px * var(--fs));color:var(--muted);margin-top:6px;">Khi bạn làm Quiz và chọn nhầm câu nào, câu sai sẽ tự động hiện ngay tại từng buổi để bạn ôn lại.</p><button class="btn btn-primary btn-sm" style="margin-top:12px;" onclick="setQuizLessonFilter(\'all\')">📚 Xem tất cả ' + readyLessons.length + ' buổi</button>'
+                : '<div style="font-size:34px;margin-bottom:6px;">📝</div><b>Không có buổi nào trong mục lọc này.</b><button class="btn btn-primary btn-sm" style="margin-top:12px;" onclick="setQuizLessonFilter(\'all\')">📚 Xem tất cả</button>') +
+            '</div>';
 
         const pendingLessons = ALL_LESSONS.filter(function(l) {
           const aiForL = (st.aiQuizzes || []).filter(function(q) { return q.lessonId === l.lessonId; }).length;
@@ -24766,7 +25304,8 @@
         });
 
         body =
-          '<p style="font-size:calc(12.5px * var(--fs));color:var(--muted);margin-bottom:10px;">Chọn chính xác buổi muốn luyện tập (tách biệt hoàn toàn từng buổi, tối thiểu 20 câu/buổi kèm giải thích chi tiết):</p>' +
+          '<p style="font-size:calc(12.5px * var(--fs));color:var(--muted);margin-bottom:8px;">Chọn chính xác buổi muốn luyện tập hoặc bấm <b>🔴 Có câu sai</b> để ôn riêng câu sai của từng buổi:</p>' +
+          quizStatusBar +
           cardsHtml +
           '<div class="acc-item ' + (pendingQuizAccOpen ? "open" : "") + '" id="pendingQuizAcc">' +
             '<button class="acc-hdr" onclick="pendingQuizAccOpen=!pendingQuizAccOpen;playSound(\'tap\');document.getElementById(\'pendingQuizAcc\').classList.toggle(\'open\')">' +
@@ -24816,10 +25355,36 @@
             '<button class="btn btn-primary" onclick="launchCustomMixQuiz()">🚀 Bắt đầu Trộn đề ngay</button>' +
           '</div>';
       } else if (quizTabMode === "mistakes") {
-        const activeIds = Object.keys(st.mistakes).sort(function(a, b) {
+        const allActiveIds = Object.keys(st.mistakes).sort(function(a, b) {
           return (st.mistakes[b].wrongCount || 1) - (st.mistakes[a].wrongCount || 1);
         });
         const hiddenIds = Object.keys(st.hiddenMistakes);
+
+        // Nhóm câu sai theo từng buổi để lọc riêng giống Flashcard
+        const mistakeLessonsList = ALL_LESSONS.filter(function(l) {
+          return getLessonMistakeQuizzes(l.lessonId).length > 0;
+        });
+        if (mistakeLessonFilter !== "all" && !getLessonMistakeQuizzes(mistakeLessonFilter).length) {
+          mistakeLessonFilter = "all";
+        }
+
+        const mistakeFilterChips = allActiveIds.length
+          ? '<div class="filter-bar">' +
+              '<button class="chip ' + (mistakeLessonFilter === "all" ? "ai-active" : "") + '" onclick="setMistakeLessonFilter(\'all\')">🔥 Tất cả câu sai (' + allActiveIds.length + ')</button>' +
+              mistakeLessonsList.map(function(l) {
+                const cnt = getLessonMistakeQuizzes(l.lessonId).length;
+                return '<button class="chip ' + (mistakeLessonFilter === l.lessonId ? "active" : "") + '" onclick="setMistakeLessonFilter(\'' + l.lessonId + '\')">' + escHtml(l.title.split(":")[0]) + ' (' + cnt + ')</button>';
+              }).join("") +
+            '</div>'
+          : "";
+
+        const activeIds = mistakeLessonFilter === "all"
+          ? allActiveIds
+          : getLessonMistakeQuizzes(mistakeLessonFilter).map(function(q) { return q.quizId; });
+
+        const selectedLessonLabel = mistakeLessonFilter === "all"
+          ? "toàn bộ " + activeIds.length + " câu hay sai"
+          : "riêng " + activeIds.length + " câu sai " + getLessonById(mistakeLessonFilter).title.split(":")[0];
 
         const activeListHtml = activeIds.length
           ? activeIds.map(function(qid) {
@@ -24837,7 +25402,7 @@
                 '<button class="btn btn-success btn-sm" onclick="hideMistakeForever(\'' + qid + '\')">✅ Đã thuộc kỹ (Không hiện lại)</button>' +
               '</div>';
             }).join("")
-          : '<div class="card" style="text-align:center;padding:24px;"><div style="font-size:34px;margin-bottom:6px;">✨</div><b>Sổ tay câu sai đang trống!</b><p style="font-size:calc(13px * var(--fs));color:var(--muted);margin-top:4px;">Mọi câu làm sai trong lúc luyện Quiz sẽ tự động lưu tại đây để bạn ôn kỹ.</p></div>';
+          : '<div class="card" style="text-align:center;padding:24px;"><div style="font-size:34px;margin-bottom:6px;">✨</div><b>Sổ tay câu sai đang trống!</b><p style="font-size:calc(13px * var(--fs));color:var(--muted);margin-top:4px;">Mọi câu làm sai trong lúc luyện Quiz sẽ tự động lưu tại đây và phân nhóm theo từng buổi để bạn ôn riêng.</p></div>';
 
         const hiddenHtml = hiddenIds.length
           ? '<div class="card">' +
@@ -24850,7 +25415,7 @@
                     const q = getQuizById(qid);
                     if (!q) return "";
                     return '<div class="ref-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
-                      '<span style="font-size:calc(12.5px * var(--fs));">' + escHtml(q.q) + '</span>' +
+                      '<span style="font-size:calc(12.5px * var(--fs));"><b>[' + escHtml(q.lessonTitle ? q.lessonTitle.split(":")[0] : "AI") + ']</b> ' + escHtml(q.q) + '</span>' +
                       '<button class="mini-pill-btn" onclick="restoreMistake(\'' + qid + '\')">↺ Khôi phục</button>' +
                     '</div>';
                   }).join("") + '</div>'
@@ -24859,7 +25424,8 @@
           : "";
 
         body =
-          (activeIds.length ? '<button class="btn btn-danger" style="margin-bottom:12px;" onclick="launchMistakesQuiz()">🔥 Làm lại toàn bộ ' + activeIds.length + ' câu hay sai</button>' : '') +
+          mistakeFilterChips +
+          (activeIds.length ? '<button class="btn btn-danger" style="margin-bottom:12px;" onclick="launchMistakesQuiz(\'' + mistakeLessonFilter + '\')">🔥 Làm lại ' + selectedLessonLabel + '</button>' : '') +
           activeListHtml +
           hiddenHtml;
       } else if (quizTabMode === "flashcards") {
@@ -25676,11 +26242,11 @@
       }
       resetConfirmStep = false;
       const keepKey = st.geminiKey, keepTheme = st.theme, keepCustom = st.customLessons || {}, keepFs = st.fontScale || 1.12;
-      const keepSfx = { v: st.sfxVolume, p: st.sfxPreset, pi: st.sfxPitch };
+      const keepSfx = { v: st.sfxVolume, p: st.sfxPreset, pi: st.sfxPitch, e: st.sfxEngine || "auto" };
       const keepTts = { u: st.ttsVoiceURI, r: st.ttsRate, pi: st.ttsPitch, v: st.ttsVolume };
       st = defaultState();
       st.geminiKey = keepKey; st.theme = keepTheme; st.customLessons = keepCustom; st.fontScale = keepFs;
-      st.sfxVolume = keepSfx.v; st.sfxPreset = keepSfx.p; st.sfxPitch = keepSfx.pi;
+      st.sfxVolume = keepSfx.v; st.sfxPreset = keepSfx.p; st.sfxPitch = keepSfx.pi; st.sfxEngine = keepSfx.e;
       st.ttsVoiceURI = keepTts.u; st.ttsRate = keepTts.r; st.ttsPitch = keepTts.pi; st.ttsVolume = keepTts.v;
       rebuildAllLessons();
       save(); updateTopBar(); renderAll();
