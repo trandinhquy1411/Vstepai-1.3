@@ -22103,7 +22103,7 @@
       }
       if (typeof rawObj.ttsVoiceURI === "string") merged.ttsVoiceURI = rawObj.ttsVoiceURI;
       if (typeof rawObj.ttsRate === "number" && !isNaN(rawObj.ttsRate)) {
-        merged.ttsRate = Math.max(0.55, Math.min(1.35, Math.round(rawObj.ttsRate * 100) / 100));
+        merged.ttsRate = Math.max(0.55, Math.min(1.50, Math.round(rawObj.ttsRate * 100) / 100));
       }
       if (typeof rawObj.ttsPitch === "number" && !isNaN(rawObj.ttsPitch)) {
         merged.ttsPitch = Math.max(0.75, Math.min(1.25, Math.round(rawObj.ttsPitch * 100) / 100));
@@ -22661,15 +22661,62 @@
       } catch (e) { return null; }
     }
 
-    function unlockAudioOnGesture() {
+    function isSpeakButtonTarget(evt) {
+      try {
+        let node = evt && evt.target;
+        while (node && node !== document) {
+          if (node.getAttribute) {
+            const oc = node.getAttribute("onclick") || "";
+            if (oc.indexOf("speakText(") !== -1 || oc.indexOf("testTtsVoice(") !== -1) return true;
+          }
+          node = node.parentNode;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    function pauseHtmlAudioPool() {
+      for (let i = 0; i < htmlAudioPool.length; i++) {
+        try {
+          if (htmlAudioPool[i] && !htmlAudioPool[i].paused) {
+            htmlAudioPool[i].pause();
+          }
+        } catch (e) {}
+      }
+    }
+
+    let ttsWarmedUp = false;
+    function warmUpTtsOnce() {
+      if (ttsWarmedUp) return;
+      ttsWarmedUp = true;
+      try {
+        if (!("speechSynthesis" in window)) return;
+        getAvailableEnglishVoices(true);
+        if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) {
+          const wu = new SpeechSynthesisUtterance(" ");
+          wu.lang = "en-US";
+          wu.volume = 0;
+          wu.rate = 2.0;
+          window._ttsWarmUtterance = wu;
+          window.speechSynthesis.speak(wu);
+        }
+      } catch (e) {}
+    }
+
+    function unlockAudioOnGesture(evt) {
+      // Nếu người dùng đang chạm nút 🔊 đọc TTS -> KHÔNG chạm AudioContext / <audio> để tránh iOS trễ AVAudioSession!
+      if (isSpeakButtonTarget(evt)) return;
+      warmUpTtsOnce();
       if (!st.soundOn) return;
       unlockHtmlAudioPool();
+      // Trên iPhone ở chế độ Tự động hoặc WAV, không cần mở WebAudio mỗi lần chạm (tránh xung đột với giọng đọc TTS)
+      const mode = st.sfxEngine || "auto";
+      if (IS_IOS_WEBKIT && mode !== "webaudio") return;
       try {
         const ctx = getAudioCtx(false);
         if (!ctx) return;
         if (ctx.state === "suspended" || ctx.state === "interrupted") {
           ctx.resume().catch(function() {});
-          // Play 1-sample silent buffer synchronously to wake iOS audio hardware
           const sb = ctx.createBuffer(1, 1, 22050);
           const src = ctx.createBufferSource();
           src.buffer = sb;
@@ -22679,7 +22726,7 @@
       } catch (e) {}
     }
 
-    ["touchstart", "pointerdown", "click"].forEach(function(evtName) {
+    ["touchstart", "click"].forEach(function(evtName) {
       document.addEventListener(evtName, unlockAudioOnGesture, { passive: true, capture: true });
     });
 
@@ -23256,26 +23303,40 @@
       testSoundEffect("correct", 1);
     }
 
-    function getAvailableEnglishVoices() {
+    let cachedEnVoices = null;
+
+    function getAvailableEnglishVoices(forceRefresh) {
       try {
         if (!("speechSynthesis" in window)) return [];
+        if (!forceRefresh && Array.isArray(cachedEnVoices) && cachedEnVoices.length > 0) {
+          return cachedEnVoices;
+        }
         const all = window.speechSynthesis.getVoices() || [];
+        if (!all.length) return [];
         const en = all.filter(function(v) { return /^en([-_]|$)/i.test(v.lang || ""); });
         const list = en.length ? en : all;
-        return list.slice().sort(function(a, b) {
+        cachedEnVoices = list.slice().sort(function(a, b) {
           const rank = function(v) {
             const lang = (v.lang || "").toLowerCase();
             const name = (v.name || "").toLowerCase();
+            const uri = (v.voiceURI || "").toLowerCase();
             let s = 0;
             if (lang.indexOf("en-us") === 0) s += 40;
             else if (lang.indexOf("en-gb") === 0) s += 30;
             else if (lang.indexOf("en-") === 0) s += 20;
-            if (name.indexOf("samantha") !== -1 || name.indexOf("daniel") !== -1 || name.indexOf("siri") !== -1 || name.indexOf("google") !== -1 || name.indexOf("enhanced") !== -1) s += 15;
-            if (v.localService) s += 5;
+            // Ưu tiên giọng nội bộ tốc độ cao (đọc liền không trễ trên iOS)
+            if (v.localService) s += 25;
+            if (name.indexOf("samantha") !== -1 || name.indexOf("aaron") !== -1 || name.indexOf("nicky") !== -1 || name.indexOf("daniel") !== -1 || name.indexOf("karen") !== -1) s += 18;
+            if (name.indexOf("compact") !== -1) s += 6;
+            // Giọng Siri / Premium / Network trên iOS hay khởi động chậm 1–2s -> giảm ưu tiên mặc định (vẫn chọn thủ công được trong Aa)
+            if (name.indexOf("siri") !== -1 || uri.indexOf("siri") !== -1) s -= 22;
+            if (name.indexOf("premium") !== -1 || name.indexOf("neural") !== -1) s -= 12;
+            if (name.indexOf("eloquence") !== -1 || name.indexOf("novelty") !== -1 || name.indexOf("whisper") !== -1 || name.indexOf("bells") !== -1) s -= 40;
             return s;
           };
           return rank(b) - rank(a);
         });
+        return cachedEnVoices;
       } catch (e) { return []; }
     }
 
@@ -23287,7 +23348,7 @@
     }
 
     function setTtsRate(val, silent) {
-      st.ttsRate = Math.max(0.55, Math.min(1.35, Math.round(Number(val) * 100) / 100));
+      st.ttsRate = Math.max(0.55, Math.min(1.50, Math.round(Number(val) * 100) / 100));
       save();
       const lbl = document.getElementById("ttsRateVal");
       if (lbl) lbl.textContent = st.ttsRate.toFixed(2) + "x";
@@ -23320,7 +23381,7 @@
     }
 
     function refreshVoiceListUI() {
-      getAvailableEnglishVoices();
+      getAvailableEnglishVoices(true);
       renderDisplayModal();
       toast("Đã làm mới danh sách giọng đọc của thiết bị!");
     }
@@ -23448,7 +23509,7 @@
             '<select class="form-ctrl" style="min-height:40px;font-size:13px;" onchange="setTtsVoice(this.value)">' + voiceOpts + '</select>' +
           '</div>' +
           '<div class="slider-label-row"><span>Tốc độ đọc (Chậm ↔ Nhanh)</span><span id="ttsRateVal" style="color:var(--primary);">' + ttsRate.toFixed(2) + 'x</span></div>' +
-          '<input id="ttsRateRange" type="range" class="fs-range" style="width:100%;" min="55" max="135" step="5" value="' + Math.round(ttsRate * 100) + '" oninput="setTtsRate(Number(this.value)/100, true)" onchange="setTtsRate(Number(this.value)/100, false)">' +
+          '<input id="ttsRateRange" type="range" class="fs-range" style="width:100%;" min="55" max="150" step="5" value="' + Math.round(ttsRate * 100) + '" oninput="setTtsRate(Number(this.value)/100, true)" onchange="setTtsRate(Number(this.value)/100, false)">' +
           '<div class="phase-filter-row" style="margin-top:6px;margin-bottom:4px;">' +
             ratePresets.map(function(rp) {
               const act = Math.abs(ttsRate - rp.val) < 0.03;
@@ -23489,9 +23550,15 @@
       else toast("Đã tắt âm thanh.");
     };
 
+    let ttsPendingTimer = null;
+    window._activeTtsUtterance = null;
+
     if ("speechSynthesis" in window) {
       try {
+        // Preload danh sách giọng ngay lúc mở app để khi bấm loa không phải chờ iOS quét giọng
+        getAvailableEnglishVoices(true);
         window.speechSynthesis.onvoiceschanged = function() {
+          getAvailableEnglishVoices(true);
           const dm = document.getElementById("displayModal");
           if (dm && dm.classList.contains("open")) renderDisplayModal();
         };
@@ -23501,38 +23568,77 @@
     function speakText(text, rateMode) {
       try {
         if (!("speechSynthesis" in window)) { toast("Trình duyệt không hỗ trợ đọc âm thanh TTS."); return; }
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text);
-        const baseRate = Math.max(0.55, Math.min(1.35, Number(st.ttsRate) || 0.92));
-        if (rateMode === "slow") {
-          u.rate = Math.max(0.5, Math.round(baseRate * 0.78 * 100) / 100);
-        } else if (typeof rateMode === "number" && !isNaN(rateMode)) {
-          u.rate = rateMode < 0.8 ? Math.max(0.5, Math.min(rateMode, baseRate * 0.82)) : baseRate;
-        } else {
-          u.rate = baseRate;
-        }
-        u.pitch = Math.max(0.75, Math.min(1.25, Number(st.ttsPitch) || 1.0));
-        u.volume = Math.max(0.2, Math.min(1.0, Number(st.ttsVolume) || 1.0));
+        const cleanText = String(text || "").trim();
+        if (!cleanText) return;
 
-        const voices = getAvailableEnglishVoices();
-        let chosen = null;
-        if (st.ttsVoiceURI) {
-          chosen = voices.find(function(v) { return (v.voiceURI || v.name) === st.ttsVoiceURI; }) || null;
+        if (ttsPendingTimer) {
+          clearTimeout(ttsPendingTimer);
+          ttsPendingTimer = null;
         }
-        if (!chosen && voices.length) chosen = voices[0];
-        if (chosen) {
-          u.voice = chosen;
-          u.lang = chosen.lang || "en-US";
+
+        // Dừng nhanh kênh WAV nếu đang kêu dở để iOS ưu tiên ngay giọng đọc
+        pauseHtmlAudioPool();
+
+        const synth = window.speechSynthesis;
+        const wasBusy = !!(synth.speaking || synth.pending);
+
+        const doSpeak = function() {
+          const u = new SpeechSynthesisUtterance(cleanText);
+          const baseRate = Math.max(0.55, Math.min(1.50, Number(st.ttsRate) || 0.96));
+          if (rateMode === "slow") {
+            u.rate = Math.max(0.5, Math.round(baseRate * 0.78 * 100) / 100);
+          } else if (typeof rateMode === "number" && !isNaN(rateMode)) {
+            u.rate = rateMode < 0.8 ? Math.max(0.5, Math.min(rateMode, baseRate * 0.82)) : baseRate;
+          } else {
+            u.rate = baseRate;
+          }
+          u.pitch = Math.max(0.75, Math.min(1.25, Number(st.ttsPitch) || 1.0));
+          u.volume = Math.max(0.2, Math.min(1.0, Number(st.ttsVolume) || 1.0));
+
+          const voices = getAvailableEnglishVoices(false);
+          let chosen = null;
+          if (st.ttsVoiceURI) {
+            chosen = voices.find(function(v) { return (v.voiceURI || v.name) === st.ttsVoiceURI; }) || null;
+          }
+          if (!chosen && voices.length) chosen = voices[0];
+          if (chosen) {
+            u.voice = chosen;
+            u.lang = chosen.lang || "en-US";
+          } else {
+            u.lang = "en-US";
+          }
+
+          audioDirtyAfterTts = true;
+          ttsWarmedUp = true;
+          window._activeTtsUtterance = u;
+          u.onend = function() {
+            audioDirtyAfterTts = true;
+            if (window._activeTtsUtterance === u) window._activeTtsUtterance = null;
+          };
+          u.onerror = function() {
+            audioDirtyAfterTts = true;
+            if (window._activeTtsUtterance === u) window._activeTtsUtterance = null;
+          };
+          try { if (synth.paused) synth.resume(); } catch (e) {}
+          synth.speak(u);
+        };
+
+        // CHỈ gọi cancel() khi thực sự đang có câu khác đang đọc!
+        // Tránh lỗi kinh điển của iOS WKWebView: gọi cancel() lúc rảnh làm trễ 1-2 giây hoặc nuốt tiếng.
+        if (wasBusy) {
+          synth.cancel();
+          ttsPendingTimer = setTimeout(function() {
+            ttsPendingTimer = null;
+            doSpeak();
+          }, 45);
         } else {
-          u.lang = "en-US";
+          doSpeak();
         }
-        audioDirtyAfterTts = true;
-        u.onend = function() { audioDirtyAfterTts = true; };
-        u.onerror = function() { audioDirtyAfterTts = true; };
-        window.speechSynthesis.speak(u);
       } catch (e) { toast("Không thể phát âm thanh lúc này."); }
     }
     function stopSpeak() {
+      if (ttsPendingTimer) { clearTimeout(ttsPendingTimer); ttsPendingTimer = null; }
+      window._activeTtsUtterance = null;
       try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
     }
 
