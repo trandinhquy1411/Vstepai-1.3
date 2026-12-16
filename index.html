@@ -22050,6 +22050,7 @@
         startDate: td,
         remindTime: "20:00",
         activeLessonId: "lesson_01",
+        fcLessonFilter: "lesson_01",
         scheduleDates: buildScheduleMap(td),
         completedLessons: {},       // { lesson_01: true }
         completedSections: {},      // { l01_s01: true }
@@ -22113,6 +22114,7 @@
       if (typeof rawObj.startDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(rawObj.startDate)) merged.startDate = rawObj.startDate;
       if (typeof rawObj.remindTime === "string" && /^\d{2}:\d{2}$/.test(rawObj.remindTime)) merged.remindTime = rawObj.remindTime;
       if (typeof rawObj.activeLessonId === "string" && getLessonById(rawObj.activeLessonId)) merged.activeLessonId = rawObj.activeLessonId;
+      if (typeof rawObj.fcLessonFilter === "string" && (rawObj.fcLessonFilter === "all" || getLessonById(rawObj.fcLessonFilter))) merged.fcLessonFilter = rawObj.fcLessonFilter;
 
       if (typeof rawObj.xp === "number" && !isNaN(rawObj.xp)) merged.xp = Math.max(0, Math.floor(rawObj.xp));
       if (typeof rawObj.streak === "number" && !isNaN(rawObj.streak)) merged.streak = Math.max(0, Math.floor(rawObj.streak));
@@ -23557,6 +23559,7 @@
       if (tab === "learn") renderLearnView();
       else if (tab === "progress") renderProgressView();
       else if (tab === "quiz" && !quizSession.active) renderQuizView();
+      else if (tab === "exam") restoreFilterBarScroll("examSubTabsBar", false);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -24832,8 +24835,67 @@
     let mistakeLessonFilter = "all"; // "all" | "lesson_01" ...
     let quizLessonFilter = "all";    // "mistakes" | "all" | "done" | "todo" 
 
+    // Horizontal filter-bar scroll memory (giữ nguyên vị trí thanh chọn buổi / tab con, không giật về đầu)
+    const filterBarScrollMem = {};
+    let fcCenterOnNextRender = false;
+    let quizSubTabCenterOnNextRender = false;
+    let mistakeCenterOnNextRender = false;
+    let examSubTabCenterOnNextRender = false;
+
+    function captureFilterBarScroll(barId) {
+      const bar = document.getElementById(barId);
+      if (bar && bar.clientWidth > 0) {
+        filterBarScrollMem[barId] = bar.scrollLeft;
+      }
+    }
+
+    function restoreFilterBarScroll(barId, forceCenterActive) {
+      const apply = function() {
+        const bar = document.getElementById(barId);
+        if (!bar || bar.clientWidth <= 0) return false;
+        const maxScroll = Math.max(0, bar.scrollWidth - bar.clientWidth);
+        if (maxScroll <= 0) {
+          bar.scrollLeft = 0;
+          filterBarScrollMem[barId] = 0;
+          return true;
+        }
+        const activeChip = bar.querySelector(".chip.active, .chip.ai-active");
+        const prev = filterBarScrollMem[barId];
+
+        if (typeof prev === "number" && !forceCenterActive) {
+          const clampedPrev = Math.max(0, Math.min(maxScroll, prev));
+          if (activeChip) {
+            const chipLeft = activeChip.offsetLeft;
+            const chipRight = chipLeft + activeChip.offsetWidth;
+            // Nếu thẻ buổi đang chọn vẫn nằm gọn trong khung nhìn -> giữ đúng vị trí cũ (0 giật)
+            if (chipLeft >= clampedPrev + 6 && chipRight <= clampedPrev + bar.clientWidth - 6) {
+              bar.scrollLeft = clampedPrev;
+              return true;
+            }
+          } else {
+            bar.scrollLeft = clampedPrev;
+            return true;
+          }
+        }
+
+        if (activeChip) {
+          const target = activeChip.offsetLeft - Math.round((bar.clientWidth - activeChip.offsetWidth) / 2);
+          const clampedTarget = Math.max(0, Math.min(maxScroll, target));
+          bar.scrollLeft = clampedTarget;
+          filterBarScrollMem[barId] = clampedTarget;
+        } else if (typeof prev === "number") {
+          bar.scrollLeft = Math.max(0, Math.min(maxScroll, prev));
+        }
+        return true;
+      };
+
+      if (!apply()) {
+        requestAnimationFrame(function() { apply(); });
+      }
+    }
+
     // Flashcard state
-    let fcLessonFilter = "lesson_01";
+    let fcLessonFilter = (st && st.fcLessonFilter) ? st.fcLessonFilter : "lesson_01";
     let fcStatusFilter = "all"; // "unknown" | "all" | "known"
     let fcShuffledIds = null;
     let fcIdx = 0;
@@ -24865,10 +24927,13 @@
 
     function setFlashcardFilter(lessonFilter, statusFilter) {
       fcLessonFilter = lessonFilter;
+      st.fcLessonFilter = lessonFilter;
       if (statusFilter) fcStatusFilter = statusFilter;
       fcShuffledIds = null;
       fcIdx = 0;
       fcFlipped = false;
+      fcCenterOnNextRender = true;
+      save();
       playSound("tap");
       renderQuizView();
     }
@@ -25010,6 +25075,7 @@
 
     function setMistakeLessonFilter(val) {
       mistakeLessonFilter = val;
+      mistakeCenterOnNextRender = true;
       playSound("tap");
       renderQuizView();
     }
@@ -25153,11 +25219,15 @@
 
     function openLessonFlashcards(lessonId, statusMode) {
       fcLessonFilter = lessonId || "all";
+      st.fcLessonFilter = fcLessonFilter;
       fcStatusFilter = statusMode || "all";
       fcShuffledIds = null;
       fcIdx = 0; fcFlipped = false;
       quizTabMode = "flashcards";
       quizSession.active = false;
+      fcCenterOnNextRender = true;
+      quizSubTabCenterOnNextRender = true;
+      save();
       switchTab("quiz");
       renderQuizView();
     }
@@ -25226,17 +25296,21 @@
     }
 
     function renderQuizView() {
+      captureFilterBarScroll("quizSubTabsBar");
+      captureFilterBarScroll("fcLessonFilterBar");
+      captureFilterBarScroll("mistakeLessonFilterBar");
+
       const el = document.getElementById("view-quiz");
       const activeMistakeCount = Object.keys(st.mistakes).length;
       const starredCount = Object.keys(st.starredQuizzes).length;
 
       const subTabs =
-        '<div class="filter-bar">' +
-          '<button class="chip ' + (quizTabMode === "byLesson" ? "active" : "") + '" onclick="quizTabMode=\'byLesson\';quizSession.active=false;renderQuizView()">📝 Quiz từng buổi</button>' +
-          '<button class="chip ' + (quizTabMode === "customMix" ? "active" : "") + '" onclick="quizTabMode=\'customMix\';quizSession.active=false;renderQuizView()">🔀 Trộn đề tùy chỉnh</button>' +
-          '<button class="chip ' + (quizTabMode === "mistakes" ? "active" : "") + '" onclick="quizTabMode=\'mistakes\';quizSession.active=false;renderQuizView()">📕 Sổ tay sai (' + activeMistakeCount + ')</button>' +
-          '<button class="chip ' + (quizTabMode === "flashcards" ? "active" : "") + '" onclick="quizTabMode=\'flashcards\';quizSession.active=false;renderQuizView()">🃏 Flashcard</button>' +
-          '<button class="chip ' + (quizTabMode === "starred" ? "active" : "") + '" onclick="quizTabMode=\'starred\';quizSession.active=false;renderQuizView()">⭐ Quan trọng (' + starredCount + ')</button>' +
+        '<div class="filter-bar" id="quizSubTabsBar">' +
+          '<button class="chip ' + (quizTabMode === "byLesson" ? "active" : "") + '" onclick="quizTabMode=\'byLesson\';quizSession.active=false;quizSubTabCenterOnNextRender=true;renderQuizView()">📝 Quiz từng buổi</button>' +
+          '<button class="chip ' + (quizTabMode === "customMix" ? "active" : "") + '" onclick="quizTabMode=\'customMix\';quizSession.active=false;quizSubTabCenterOnNextRender=true;renderQuizView()">🔀 Trộn đề tùy chỉnh</button>' +
+          '<button class="chip ' + (quizTabMode === "mistakes" ? "active" : "") + '" onclick="quizTabMode=\'mistakes\';quizSession.active=false;quizSubTabCenterOnNextRender=true;mistakeCenterOnNextRender=true;renderQuizView()">📕 Sổ tay sai (' + activeMistakeCount + ')</button>' +
+          '<button class="chip ' + (quizTabMode === "flashcards" ? "active" : "") + '" onclick="quizTabMode=\'flashcards\';quizSession.active=false;quizSubTabCenterOnNextRender=true;fcCenterOnNextRender=true;renderQuizView()">🃏 Flashcard</button>' +
+          '<button class="chip ' + (quizTabMode === "starred" ? "active" : "") + '" onclick="quizTabMode=\'starred\';quizSession.active=false;quizSubTabCenterOnNextRender=true;renderQuizView()">⭐ Quan trọng (' + starredCount + ')</button>' +
         '</div>';
 
       let body = "";
@@ -25369,7 +25443,7 @@
         }
 
         const mistakeFilterChips = allActiveIds.length
-          ? '<div class="filter-bar">' +
+          ? '<div class="filter-bar" id="mistakeLessonFilterBar">' +
               '<button class="chip ' + (mistakeLessonFilter === "all" ? "ai-active" : "") + '" onclick="setMistakeLessonFilter(\'all\')">🔥 Tất cả câu sai (' + allActiveIds.length + ')</button>' +
               mistakeLessonsList.map(function(l) {
                 const cnt = getLessonMistakeQuizzes(l.lessonId).length;
@@ -25434,7 +25508,7 @@
         const lessonsWithVocab = ALL_LESSONS.filter(function(l) { return (l.vocab || []).length > 0; });
         const isGlobalUnknownActive = (fcLessonFilter === "all" && fcStatusFilter === "unknown");
 
-        const filterChips = '<div class="filter-bar">' +
+        const filterChips = '<div class="filter-bar" id="fcLessonFilterBar">' +
           '<button class="chip ' + (isGlobalUnknownActive ? "ai-active" : "") + '" style="' + (!isGlobalUnknownActive && allUnknownCount > 0 ? "border-color:var(--danger);color:var(--danger-text);" : "") + '" onclick="setFlashcardFilter(\'all\',\'unknown\')">📌 Từ chưa thuộc (' + allUnknownCount + ')</button>' +
           '<button class="chip ' + (fcLessonFilter === "all" && fcStatusFilter !== "unknown" ? "active" : "") + '" onclick="setFlashcardFilter(\'all\',\'all\')">Tất cả (' + allVocabTotal.length + ')</button>' +
           lessonsWithVocab.map(function(l) {
@@ -25499,7 +25573,15 @@
       }
 
       el.innerHTML = '<h2 style="font-size:calc(18px * var(--fs));font-weight:800;margin-bottom:10px;">Quiz & Kho Ôn tập</h2>' + subTabs + body;
+      restoreFilterBarScroll("quizSubTabsBar", quizSubTabCenterOnNextRender);
+      quizSubTabCenterOnNextRender = false;
+      if (!quizSession.active && quizTabMode === "mistakes") {
+        restoreFilterBarScroll("mistakeLessonFilterBar", mistakeCenterOnNextRender);
+        mistakeCenterOnNextRender = false;
+      }
       if (!quizSession.active && quizTabMode === "flashcards") {
+        restoreFilterBarScroll("fcLessonFilterBar", fcCenterOnNextRender);
+        fcCenterOnNextRender = false;
         const fcPool = getActiveFlashcardPool();
         if (fcPool.length) bindFlashcardSwipe("quiz", fcPool[fcIdx % fcPool.length].id);
       }
@@ -25938,13 +26020,14 @@
     }
 
     function renderExamView() {
+      captureFilterBarScroll("examSubTabsBar");
       const el = document.getElementById("view-exam");
       const tabs =
-        '<div class="filter-bar">' +
-          '<button class="chip ' + (examSubTab === "writing" ? "ai-active" : "") + '" onclick="examSubTab=\'writing\';renderExamView()">✍️ Chấm Writing</button>' +
-          '<button class="chip ' + (examSubTab === "speaking" ? "ai-active" : "") + '" onclick="examSubTab=\'speaking\';renderExamView()">🎙️ Chấm Speaking</button>' +
-          '<button class="chip ' + (examSubTab === "mockRL" ? "ai-active" : "") + '" onclick="examSubTab=\'mockRL\';renderExamView()">🎧 Thi thử Đọc & Nghe</button>' +
-          '<button class="chip ' + (examSubTab === "aiTools" ? "ai-active" : "") + '" onclick="examSubTab=\'aiTools\';renderExamView()">⚙️ Cài đặt AI & Tạo Quiz</button>' +
+        '<div class="filter-bar" id="examSubTabsBar">' +
+          '<button class="chip ' + (examSubTab === "writing" ? "ai-active" : "") + '" onclick="examSubTab=\'writing\';examSubTabCenterOnNextRender=true;renderExamView()">✍️ Chấm Writing</button>' +
+          '<button class="chip ' + (examSubTab === "speaking" ? "ai-active" : "") + '" onclick="examSubTab=\'speaking\';examSubTabCenterOnNextRender=true;renderExamView()">🎙️ Chấm Speaking</button>' +
+          '<button class="chip ' + (examSubTab === "mockRL" ? "ai-active" : "") + '" onclick="examSubTab=\'mockRL\';examSubTabCenterOnNextRender=true;renderExamView()">🎧 Thi thử Đọc & Nghe</button>' +
+          '<button class="chip ' + (examSubTab === "aiTools" ? "ai-active" : "") + '" onclick="examSubTab=\'aiTools\';examSubTabCenterOnNextRender=true;renderExamView()">⚙️ Cài đặt AI & Tạo Quiz</button>' +
         '</div>';
 
       const statusBanner = examStatus ? '<div class="signal-box" style="margin-top:0;margin-bottom:10px;">' + escHtml(examStatus) + '</div>' : "";
@@ -26114,6 +26197,8 @@
       el.innerHTML = '<h2 style="font-size:calc(18px * var(--fs));font-weight:800;margin-bottom:3px;">Phòng Thi Thử & Gia Sư AI</h2>' +
         '<p style="font-size:calc(12.5px * var(--fs));color:var(--muted);margin-bottom:10px;">Thi thử tổng hợp theo chuẩn VSTEP B1 (độc lập với bài học từng buổi)</p>' +
         tabs + statusBanner + body;
+      restoreFilterBarScroll("examSubTabsBar", examSubTabCenterOnNextRender);
+      examSubTabCenterOnNextRender = false;
     }
 
     // =========================================================================
