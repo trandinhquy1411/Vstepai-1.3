@@ -21944,6 +21944,46 @@
       return order.map(function(id) { return map[id]; });
     }
 
+    // Khai báo sẵn các biến trạng thái cốt lõi ở đầu script (tránh hoàn toàn lỗi TDZ khi chạm sớm trên iOS)
+    var st = null;
+    var currentTab = "learn";
+    var dirtyTabs = { learn: true, quiz: true, exam: true, progress: true };
+    var skillsSectionOpen = true;
+    var q15 = {
+      active: false,
+      lessonId: "lesson_01",
+      stage: 1,
+      secsLeft: 900,
+      timerId: null,
+      fcList: [],
+      fcIdx: 0,
+      fcFlipped: false,
+      quizList: [],
+      quizIdx: 0,
+      quizSel: null,
+      quizScore: 0,
+      combo: 0
+    };
+    var quizSession = {
+      active: false,
+      title: "",
+      modeKey: "",
+      notice: "",
+      list: [],
+      wrongIds: [],
+      idx: 0,
+      sel: null,
+      score: 0,
+      combo: 0,
+      maxComboRun: 0,
+      finished: false
+    };
+    var fcLessonFilter = "lesson_01";
+    var fcStatusFilter = "all";
+    var fcShuffledIds = null;
+    var fcIdx = 0;
+    var fcFlipped = false;
+
     let ALL_LESSONS = [];
     let LESSON_MAP = {};
     let VOCAB_POOL_CACHE = [];
@@ -22227,7 +22267,7 @@
       }
     }
 
-    let st = loadInitialState();
+    st = loadInitialState();
     rebuildAllLessons();
 
     let saveDebounceTimer = null;
@@ -23686,8 +23726,7 @@
       document.body.removeChild(ta);
     }
 
-    let currentTab = "learn";
-    const dirtyTabs = { learn: true, quiz: true, exam: true, progress: true };
+
 
     function renderActiveTabNow(tab) {
       const t = tab || currentTab;
@@ -23699,8 +23738,10 @@
 
     function switchTab(tab) {
       currentTab = tab;
+      const targetView = document.getElementById("view-" + tab);
+      if (!targetView) return;
       document.querySelectorAll(".view").forEach(function(v) { v.classList.remove("active"); });
-      document.getElementById("view-" + tab).classList.add("active");
+      targetView.classList.add("active");
       document.querySelectorAll(".nav-btn").forEach(function(b) { b.classList.toggle("active", b.dataset.tab === tab); });
       // Chỉ render tab đang mở khi thực sự cần (lazy render chống lag toàn app)
       if (dirtyTabs[tab]) {
@@ -24294,7 +24335,7 @@
     let openSectionsMap = {};
     let initializedLessonAcc = {};
     let vocabSectionOpen = true;
-    let skillsSectionOpen = true;
+    skillsSectionOpen = true;
     let tipsSectionOpen = true;
 
     function ensureLessonAccDefaults(lesson) {
@@ -24760,21 +24801,7 @@
     // =========================================================================
     // 10. CHẾ ĐỘ HỌC NHANH 15 PHÚT (3 CHẶNG TỰ ĐỘNG + ĐỒNG HỒ ĐẾM NGƯỢC)
     // =========================================================================
-    let q15 = {
-      active: false,
-      lessonId: "lesson_01",
-      stage: 1,         // 1: Core Points (3m), 2: Flashcards (4m), 3: Mini-Quiz (8m), 4: Done
-      secsLeft: 900,
-      timerId: null,
-      fcList: [],
-      fcIdx: 0,
-      fcFlipped: false,
-      quizList: [],
-      quizIdx: 0,
-      quizSel: null,
-      quizScore: 0,
-      combo: 0
-    };
+
 
     function startQuick15Mode() {
       let lesson = getLessonById(st.activeLessonId);
@@ -24959,19 +24986,7 @@
     // =========================================================================
     let quizTabMode = "byLesson"; // byLesson | customMix | mistakes | flashcards | starred
     let selectedQuizLessonId = "lesson_01";
-    let quizSession = {
-      active: false,
-      title: "",
-      modeKey: "",       // lesson_01 | mix | mistakes | starred
-      notice: "",
-      list: [],
-      idx: 0,
-      sel: null,
-      score: 0,
-      combo: 0,
-      maxComboRun: 0,
-      finished: false
-    };
+
 
     // Custom Mix options
     let mixCfg = {
@@ -25047,11 +25062,11 @@
     }
 
     // Flashcard state
-    let fcLessonFilter = (st && st.fcLessonFilter) ? st.fcLessonFilter : "lesson_01";
-    let fcStatusFilter = "all"; // "unknown" | "all" | "known"
-    let fcShuffledIds = null;
-    let fcIdx = 0;
-    let fcFlipped = false;
+    fcLessonFilter = (st && st.fcLessonFilter) ? st.fcLessonFilter : "lesson_01";
+    fcStatusFilter = "all"; // "unknown" | "all" | "known"
+    fcShuffledIds = null;
+    fcIdx = 0;
+    fcFlipped = false;
 
     function getBaseFlashcardList() {
       return fcLessonFilter === "all" ? getAllVocabPool() : (getLessonById(fcLessonFilter).vocab || []);
@@ -26977,11 +26992,18 @@
       renderActiveTabNow(currentTab);
     }
 
-    document.addEventListener("DOMContentLoaded", function() {
+    function bootApp() {
+      if (window._vstepAppBooted) return;
+      window._vstepAppBooted = true;
       applyFontScale();
       checkBadges(true);
       renderAll();
-    });
+    }
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", bootApp);
+    } else {
+      bootApp();
+    }
   </script>
 
 
