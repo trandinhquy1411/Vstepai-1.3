@@ -635,6 +635,82 @@
       display: none; background: #fee2e2; color: #991b1b; border: 1px solid #ef4444;
       border-radius: 12px; padding: 12px; margin-bottom: 12px; font-size: 12.5px;
     }
+    /* LOL RANK & 30-BADGE ACHIEVEMENT STYLES */
+    .ach-card.revoked {
+      opacity: 0.84;
+      filter: grayscale(0.32);
+      border: 1.5px dashed var(--danger);
+      background: var(--danger-soft);
+    }
+    .ach-xp {
+      display: inline-block;
+      margin-top: 5px;
+      font-size: calc(10.5px * var(--fs));
+      font-weight: 800;
+      color: var(--primary-text);
+      background: var(--primary-soft);
+      padding: 1px 8px;
+      border-radius: 999px;
+    }
+    .ach-card.unlocked .ach-xp {
+      color: var(--success-text);
+      background: var(--success-soft);
+    }
+    .ach-card.revoked .ach-xp {
+      color: var(--danger-text);
+      background: var(--surface);
+    }
+    .rank-mul-row {
+      display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
+      margin-top: 7px; font-size: calc(11px * var(--fs));
+    }
+    .rank-chip-sm {
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 2px 8px; border-radius: 999px; font-weight: 700;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    }
+    .rank-chip-gain { color: var(--success-text); border-color: var(--success); background: var(--success-soft); }
+    .rank-chip-loss { color: var(--danger-text); border-color: var(--danger); background: var(--danger-soft); }
+    .rank-tier-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 11px; margin-bottom: 6px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      font-size: calc(12px * var(--fs));
+    }
+    .rank-tier-row.is-current {
+      border: 2px solid var(--primary);
+      background: var(--primary-soft);
+    }
+    .rank-tier-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 9px; border-radius: 999px; color: #fff;
+      font-weight: 800; font-size: calc(11.5px * var(--fs)); white-space: nowrap;
+    }
+    .demote-banner {
+      background: linear-gradient(135deg, #7f1d1d, #dc2626);
+      color: #fff; border-radius: 14px; padding: 14px; margin-bottom: 12px;
+      text-align: center;
+    }
+    .xp-delta-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 9px; border-radius: 999px; font-weight: 800;
+      font-size: calc(11.5px * var(--fs)); margin-left: 4px;
+    }
+    .xp-delta-plus { background: var(--success-soft); color: var(--success-text); }
+    .xp-delta-minus { background: var(--danger-soft); color: var(--danger-text); }
+    .streak-ms-row {
+      display: flex; gap: 5px; overflow-x: auto; padding-bottom: 4px; margin-top: 8px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .streak-ms-row::-webkit-scrollbar { display: none; }
+    .streak-ms-chip {
+      padding: 4px 9px; border-radius: 999px; white-space: nowrap;
+      font-size: calc(11px * var(--fs)); font-weight: 700;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .streak-ms-chip.done {
+      background: var(--warning-soft); border-color: var(--warning); color: var(--warning-text);
+    }
   </style>
 </head>
 <body>
@@ -724,6 +800,17 @@
         <button class="icon-btn" onclick="closeRoadmapModal()">✕</button>
       </div>
       <div id="roadmapModalBody"></div>
+    </div>
+  </div>
+
+  <!-- MODAL CẢNH BÁO ĐỨT CHUỖI & TỤT BẬC RANK -->
+  <div id="demotionModal" class="modal-bg" onclick="if(event.target===this) closeDemotionModal()">
+    <div class="modal-sheet">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="font-size:16px; font-weight:800; color:var(--danger-text);">💔 Đứt chuỗi học tập!</h3>
+        <button class="icon-btn" onclick="closeDemotionModal()">✕</button>
+      </div>
+      <div id="demotionModalBody"></div>
     </div>
   </div>
 
@@ -21881,23 +21968,90 @@
     // =========================================================================
     // 4. HỆ THỐNG CẤP BẬC (RANKS) & HUY HIỆU (BADGES)
     // =========================================================================
-    const RANKS = [
-      { id: "A2", name: "A2 Sơ cấp", minXp: 0, color: "#64748b" },
-      { id: "A2+", name: "A2+ Tiền B1", minXp: 300, color: "#2563eb" },
-      { id: "B1", name: "B1 Tiêu chuẩn", minXp: 800, color: "#10b981" },
-      { id: "B1+", name: "B1+ Vững vàng", minXp: 1600, color: "#7c3aed" },
-      { id: "B2", name: "B2 Bứt phá", minXp: 2700, color: "#f59e0b" }
+    const TIER_DEFS = [
+      ["iron",        "Sắt",                "🔩", "#64748b", "linear-gradient(135deg,#475569,#64748b)",      0,  140, ["IV","III","II","I"], 1.60, 0.25],
+      ["bronze",      "Đồng",               "🥉", "#b45309", "linear-gradient(135deg,#92400e,#d97706)",    560,  180, ["IV","III","II","I"], 1.45, 0.40],
+      ["silver",      "Bạc",                "🥈", "#64748b", "linear-gradient(135deg,#475569,#94a3b8)",   1280,  220, ["IV","III","II","I"], 1.30, 0.60],
+      ["gold",        "Vàng",               "🥇", "#d97706", "linear-gradient(135deg,#b45309,#facc15)",   2160,  270, ["IV","III","II","I"], 1.15, 0.85],
+      ["platinum",    "Bạch Kim",           "💠", "#0d9488", "linear-gradient(135deg,#0f766e,#2dd4bf)",   3240,  330, ["IV","III","II","I"], 1.02, 1.15],
+      ["emerald",     "Lục Bảo",            "💚", "#059669", "linear-gradient(135deg,#047857,#34d399)",   4560,  400, ["IV","III","II","I"], 0.90, 1.50],
+      ["diamond",     "Kim Cương",          "💎", "#2563eb", "linear-gradient(135deg,#1d4ed8,#60a5fa)",   6160,  510, ["IV","III","II","I"], 0.80, 1.95],
+      ["master",      "Cao Thủ",            "👑", "#9333ea", "linear-gradient(135deg,#6b21a8,#c084fc)",   8200, 2000, [""],                  0.70, 2.50],
+      ["grandmaster", "Đại Cao Thủ",        "🔥", "#dc2626", "linear-gradient(135deg,#991b1b,#f97316)",  10200, 2300, [""],                  0.62, 3.10],
+      ["challenger",  "Thách Đấu B1 VSTEP", "🏆", "#eab308", "linear-gradient(135deg,#1d4ed8,#eab308)",  12500, 1000, [""],                  0.55, 3.60]
+    ];
+
+    const RANKS = [];
+    TIER_DEFS.forEach(function(t) {
+      t[7].forEach(function(div, idx) {
+        RANKS.push({
+          id: div ? (t[0] + "_" + div.toLowerCase()) : t[0],
+          tier: t[0],
+          tierName: t[1],
+          div: div,
+          name: div ? (t[1] + " " + div) : t[1],
+          short: div ? (t[1] + " " + div) : (t[0] === "challenger" ? "Thách Đấu B1" : t[1]),
+          icon: t[2],
+          color: t[3],
+          grad: t[4],
+          minXp: t[5] + idx * t[6],
+          gainMul: t[8],
+          lossMul: t[9]
+        });
+      });
+    });
+
+    const STREAK_MILESTONES = [
+      { days: 3,  xp: 100,  label: "Chuỗi 3 ngày 🔥" },
+      { days: 5,  xp: 150,  label: "Chuỗi 5 ngày ⚡" },
+      { days: 7,  xp: 250,  label: "Chuỗi 7 ngày 🌟" },
+      { days: 10, xp: 350,  label: "Chuỗi 10 ngày 💪" },
+      { days: 14, xp: 500,  label: "Chuỗi 14 ngày 🛡️" },
+      { days: 21, xp: 700,  label: "Chuỗi 21 ngày 👑" },
+      { days: 30, xp: 950,  label: "Chuỗi 30 ngày 🏆" },
+      { days: 40, xp: 1300, label: "Chuỗi 40 ngày Huyền Thoại 🌈" }
+    ];
+
+    const BADGE_CATS = [
+      { id: "all",   label: "Tất cả" },
+      { id: "rank",  label: "Rank & Chuỗi" },
+      { id: "quiz",  label: "Quiz" },
+      { id: "study", label: "Học tập" },
+      { id: "skill", label: "AI & 4KN" },
+      { id: "fun",   label: "Đặc biệt" }
     ];
 
     const BADGES_DEF = [
-      { id: "b_first_sec", icon: "📖", title: "Khởi động B1", desc: "Hoàn thành mục kiến thức đầu tiên" },
-      { id: "b_quick15", icon: "⚡", title: "Chiến binh 15 phút", desc: "Hoàn thành 1 phiên Học nhanh 15 phút" },
-      { id: "b_combo5", icon: "🔥", title: "Xạ thủ Combo x5", desc: "Đạt chuỗi 5 câu Quiz đúng liên tiếp" },
-      { id: "b_streak3", icon: "🏆", title: "Giữ lửa 3 ngày", desc: "Duy trì chuỗi học liên tiếp 3 ngày" },
-      { id: "b_mistake", icon: "🧹", title: "Thợ săn lỗi sai", desc: "Đánh dấu 'Đã thuộc kỹ' 3 câu trong Sổ tay sai" },
-      { id: "b_vocab15", icon: "🧠", title: "Kho từ vựng sống", desc: "Thuộc từ 15 từ vựng trọng tâm trở lên" },
-      { id: "b_ai_exam", icon: "🤖", title: "Thực chiến AI", desc: "Sử dụng Gia sư AI chấm bài hoặc thi thử" },
-      { id: "b_rank_b1", icon: "🎓", title: "Chạm ngưỡng B1", desc: "Tích lũy đạt từ 800 XP (Cấp bậc B1)" }
+      { id: "b_streak3",         cat: "rank",  icon: "🔥", title: "Giữ lửa 3 ngày",         desc: "Duy trì chuỗi học 3 ngày liên tiếp", xp: 100 },
+      { id: "b_streak7",         cat: "rank",  icon: "⚡", title: "Chiến binh Tuần lễ",     desc: "Đạt chuỗi 7 ngày liên tiếp", xp: 220 },
+      { id: "b_streak14",        cat: "rank",  icon: "🌟", title: "Kỷ luật Thép",           desc: "Đạt chuỗi 14 ngày không nghỉ", xp: 400 },
+      { id: "b_streak30",        cat: "rank",  icon: "👑", title: "Bất Tử 30 Ngày",         desc: "Duy trì chuỗi 30 ngày huyền thoại", xp: 700 },
+      { id: "b_rank_gold",       cat: "rank",  icon: "🥇", title: "Vàng Ròng Xuất Sắc",     desc: "Đạt bậc rank Vàng IV trở lên (2.160 XP)", xp: 180 },
+      { id: "b_rank_diamond",    cat: "rank",  icon: "💎", title: "Kim Cương Bất Bại",      desc: "Đạt bậc rank Kim Cương IV trở lên (6.160 XP)", xp: 350 },
+      { id: "b_rank_challenger", cat: "rank",  icon: "🏆", title: "Thách Đấu B1 VSTEP",     desc: "Chạm đỉnh Thách Đấu B1 VSTEP (12.500 XP)", xp: 600 },
+      { id: "b_combo5",          cat: "quiz",  icon: "🎯", title: "Xạ thủ Combo x5",        desc: "Đúng 5 câu Quiz liên tiếp", xp: 100 },
+      { id: "b_combo10",         cat: "quiz",  icon: "💥", title: "Thần Xạ Pentakill",      desc: "Đúng 10 câu Quiz liên tiếp", xp: 220 },
+      { id: "b_combo15",         cat: "quiz",  icon: "⚡", title: "Bất Khả Chiến Bại",      desc: "Đạt Combo x15 không sai 1 câu", xp: 350 },
+      { id: "b_perfect_quiz",    cat: "quiz",  icon: "💯", title: "Độc Cô Cầu Bại",         desc: "Đạt 100% 1 bài Quiz (≥ 10 câu)", xp: 250 },
+      { id: "b_quiz_100",        cat: "quiz",  icon: "⚔️", title: "Bách Chiến Bách Thắng",  desc: "Đúng tích lũy 100 câu Quiz", xp: 180 },
+      { id: "b_quiz_500",        cat: "quiz",  icon: "🛡️", title: "Lão Tướng Phòng Thi",    desc: "Đúng tích lũy 500 câu Quiz", xp: 450 },
+      { id: "b_mistake",         cat: "quiz",  icon: "🧹", title: "Thợ Săn Lỗi Sai",        desc: "Đánh dấu 'Đã thuộc kỹ' 3 câu sai", xp: 100 },
+      { id: "b_first_sec",       cat: "study", icon: "📖", title: "Tân Binh Nhập Ngũ",      desc: "Hoàn thành mục kiến thức đầu tiên", xp: 60 },
+      { id: "b_lesson5",         cat: "study", icon: "🚀", title: "Phá Đảo Khởi Động",      desc: "Hoàn thành 5 buổi học", xp: 150 },
+      { id: "b_lesson15",        cat: "study", icon: "🗺️", title: "Chinh Phục Nửa Chặng",   desc: "Hoàn thành 15 buổi học", xp: 300 },
+      { id: "b_lesson40",        cat: "study", icon: "🎓", title: "Tốt Nghiệp Lộ Trình 40", desc: "Hoàn thành toàn bộ 40/40 buổi học", xp: 800 },
+      { id: "b_vocab15",         cat: "study", icon: "🧠", title: "Kho Từ Vựng Sống",       desc: "Thuộc từ 15 từ vựng trọng tâm trở lên", xp: 90 },
+      { id: "b_vocab100",        cat: "study", icon: "📚", title: "Từ Điển Di Động",        desc: "Thuộc 100 từ vựng cốt lõi VSTEP", xp: 250 },
+      { id: "b_vocab300",        cat: "study", icon: "🧙", title: "Phù Thủy Ngôn Từ",       desc: "Thuộc 300 từ vựng trở lên", xp: 500 },
+      { id: "b_ai_exam",         cat: "skill", icon: "🤖", title: "Thực Chiến AI",          desc: "Dùng Gia sư AI chấm bài hoặc tạo đề", xp: 120 },
+      { id: "b_mock_win",        cat: "skill", icon: "🏅", title: "Át Chủ Bài Phòng Thi",   desc: "Thi thử Reading/Listening đạt ≥ 80%", xp: 200 },
+      { id: "b_4skills",         cat: "skill", icon: "🧩", title: "Đa Năng 4 Kỹ Năng",      desc: "Luyện đủ cả Nghe, Nói, Đọc, Viết", xp: 250 },
+      { id: "b_mistake_master",  cat: "skill", icon: "🧽", title: "Sạch Bóng Lỗi Sai",      desc: "Xử lý 'Đã thuộc kỹ' 20 câu sai", xp: 250 },
+      { id: "b_quick15",         cat: "fun",   icon: "⚡", title: "Chiến Binh 15 Phút",     desc: "Hoàn thành 1 phiên Học nhanh 15 phút", xp: 100 },
+      { id: "b_quick15_5",       cat: "fun",   icon: "🏃", title: "Tốc Chiến Thần Tốc",     desc: "Hoàn thành 5 phiên Học nhanh 15 phút", xp: 220 },
+      { id: "b_early_bird",      cat: "fun",   icon: "🌅", title: "Chim Sớm Bắt Sâu",       desc: "Học hoặc làm Quiz trước 7h30 sáng", xp: 120 },
+      { id: "b_night_owl",       cat: "fun",   icon: "🦉", title: "Cú Đêm Siêng Năng",      desc: "Học hoặc làm Quiz sau 22h30 tối", xp: 120 },
+      { id: "b_comeback",        cat: "fun",   icon: "🪃", title: "Phượng Hoàng Tái Sinh",  desc: "Đạt lại chuỗi 3 ngày sau khi đứt chuỗi", xp: 200 }
     ];
 
     // =========================================================================
@@ -21962,7 +22116,9 @@
       quizIdx: 0,
       quizSel: null,
       quizScore: 0,
-      combo: 0
+      combo: 0,
+      xpDelta: 0,
+      lastDelta: 0
     };
     var quizSession = {
       active: false,
@@ -21976,6 +22132,8 @@
       score: 0,
       combo: 0,
       maxComboRun: 0,
+      xpDelta: 0,
+      lastDelta: 0,
       finished: false
     };
     var fcLessonFilter = "lesson_01";
@@ -21983,6 +22141,10 @@
     var fcShuffledIds = null;
     var fcIdx = 0;
     var fcFlipped = false;
+    var badgeCatFilter = "all";
+    var rankTableOpen = false;
+    var pendingDemotionInfo = null;
+    var lastAwardSpecial = false;
 
     let ALL_LESSONS = [];
     let LESSON_MAP = {};
@@ -22132,6 +22294,22 @@
         quick15Count: 0,
         lastStudyDate: "",
         badges: {},                 // { b_first_sec: "2026-12-13" }
+        revokedBadges: {},          // { b_combo5: { revokedAt, reason } }
+        earnedBadgeOnce: {},        // { b_combo5: true } -> chống farm XP thành tựu
+        lostBadgesHistory: [],      // [{ date, oldStreak, missedDays, oldRank, newRank, xpLost, lostBadgeIds }]
+        claimedStreakMilestones: {},// { "3": true, "7": true, ... }
+        rewardedLessons: {},
+        rewardedSections: {},
+        rewardedVocab: {},
+        totalQuizCorrect: 0,
+        totalQuizWrong: 0,
+        perfectQuizCount: 0,
+        mockHighScoreCount: 0,
+        skillsUsed: {},
+        hasEarlyBird: false,
+        hasNightOwl: false,
+        hasLostStreakBefore: false,
+        lastStreakPenaltyDate: "",
         dailyQuests: defaultDailyQuests(td),
         geminiKey: "",
         geminiModel: "gemini-3.5-flash-lite",
@@ -22185,7 +22363,7 @@
       if (typeof rawObj.lastStudyDate === "string") merged.lastStudyDate = rawObj.lastStudyDate;
 
       // Safe object maps
-      const objKeys = ["completedLessons", "completedSections", "knownVocab", "starredQuizzes", "mistakes", "hiddenMistakes", "lessonBestScores", "badges", "lessonSkillPractice"];
+      const objKeys = ["completedLessons", "completedSections", "knownVocab", "starredQuizzes", "mistakes", "hiddenMistakes", "lessonBestScores", "badges", "lessonSkillPractice", "revokedBadges", "earnedBadgeOnce", "claimedStreakMilestones", "rewardedLessons", "rewardedSections", "rewardedVocab", "skillsUsed"];
       objKeys.forEach(function(k) {
         if (rawObj[k] && typeof rawObj[k] === "object" && !Array.isArray(rawObj[k])) {
           merged[k] = Object.assign({}, rawObj[k]);
@@ -22230,6 +22408,38 @@
       if (Array.isArray(rawObj.quizHistory)) merged.quizHistory = rawObj.quizHistory.slice(0, 100);
       if (Array.isArray(rawObj.aiQuizzes)) merged.aiQuizzes = rawObj.aiQuizzes.slice(0, 150);
       if (Array.isArray(rawObj.aiHistory)) merged.aiHistory = rawObj.aiHistory.slice(0, 50);
+      if (Array.isArray(rawObj.lostBadgesHistory)) merged.lostBadgesHistory = rawObj.lostBadgesHistory.slice(0, 10);
+
+      if (merged.badges.b_rank_b1) {
+        if (!merged.badges.b_rank_gold) merged.badges.b_rank_gold = merged.badges.b_rank_b1;
+        delete merged.badges.b_rank_b1;
+      }
+      Object.keys(merged.badges).forEach(function(bid) {
+        if (merged.revokedBadges[bid]) delete merged.revokedBadges[bid];
+      });
+      if (!rawObj.earnedBadgeOnce) {
+        Object.keys(merged.badges).forEach(function(bid) { merged.earnedBadgeOnce[bid] = true; });
+      }
+      if (!rawObj.rewardedLessons) merged.rewardedLessons = Object.assign({}, merged.completedLessons);
+      if (!rawObj.rewardedSections) merged.rewardedSections = Object.assign({}, merged.completedSections);
+      if (!rawObj.rewardedVocab) merged.rewardedVocab = Object.assign({}, merged.knownVocab);
+
+      if (typeof rawObj.totalQuizCorrect === "number" && !isNaN(rawObj.totalQuizCorrect)) {
+        merged.totalQuizCorrect = Math.max(0, Math.floor(rawObj.totalQuizCorrect));
+      } else {
+        let histCorrect = 0;
+        merged.quizHistory.forEach(function(h) {
+          if (h && typeof h.score === "number" && !isNaN(h.score)) histCorrect += h.score;
+        });
+        merged.totalQuizCorrect = histCorrect;
+      }
+      if (typeof rawObj.totalQuizWrong === "number" && !isNaN(rawObj.totalQuizWrong)) merged.totalQuizWrong = Math.max(0, Math.floor(rawObj.totalQuizWrong));
+      if (typeof rawObj.perfectQuizCount === "number" && !isNaN(rawObj.perfectQuizCount)) merged.perfectQuizCount = Math.max(0, Math.floor(rawObj.perfectQuizCount));
+      if (typeof rawObj.mockHighScoreCount === "number" && !isNaN(rawObj.mockHighScoreCount)) merged.mockHighScoreCount = Math.max(0, Math.floor(rawObj.mockHighScoreCount));
+      if (typeof rawObj.hasEarlyBird === "boolean") merged.hasEarlyBird = rawObj.hasEarlyBird;
+      if (typeof rawObj.hasNightOwl === "boolean") merged.hasNightOwl = rawObj.hasNightOwl;
+      if (typeof rawObj.hasLostStreakBefore === "boolean") merged.hasLostStreakBefore = rawObj.hasLostStreakBefore;
+      if (typeof rawObj.lastStreakPenaltyDate === "string") merged.lastStreakPenaltyDate = rawObj.lastStreakPenaltyDate;
 
       // Daily quests (reset if different day)
       const td = todayStr();
@@ -22575,6 +22785,26 @@
           dur: 0.07,
           notes: [
             { f: 460, t: 0.00, d: 0.045, o: { vol: 0.11, type: "sine", overtone2: 0, slideTo: 620, atk: 0.004 } }
+          ]
+        };
+      }
+      if (kind === "demote") {
+        return {
+          dur: 0.78,
+          notes: [
+            { f: 392.00, t: 0.00, d: 0.22, o: { vol: 0.24, type: "triangle", cutoff: 1100 } },
+            { f: 311.13, t: 0.16, d: 0.24, o: { vol: 0.25, type: "triangle", cutoff: 900 } },
+            { f: 233.08, t: 0.34, d: 0.42, o: { vol: 0.28, type: "triangle", cutoff: 700, slideTo: 196 } }
+          ]
+        };
+      }
+      if (kind === "restore") {
+        return {
+          dur: 0.65,
+          notes: [
+            { f: 440.00, t: 0.00, d: 0.16, o: { vol: 0.20, type: "sine", overtone2: 0.25 } },
+            { f: 554.37, t: 0.10, d: 0.18, o: { vol: 0.22, type: "sine", overtone2: 0.25 } },
+            { f: 659.25, t: 0.22, d: 0.38, o: { vol: 0.25, type: "triangle", overtone2: 0.30 } }
           ]
         };
       }
@@ -23156,7 +23386,16 @@
           ensureDailyQuestsFresh();
           st.dailyQuests.vocabOrMistake = (st.dailyQuests.vocabOrMistake || 0) + 1;
           playSound("star");
-          awardXP(5);
+          if (!st.rewardedVocab) st.rewardedVocab = {};
+          if (!st.rewardedVocab[activeId]) {
+            st.rewardedVocab[activeId] = true;
+            awardXP(6);
+          } else {
+            touchStreak();
+            checkBadges(false);
+            save();
+            updateTopBar();
+          }
         } else {
           playSound("star");
         }
@@ -23328,16 +23567,148 @@
       requestAnimationFrame(draw);
     }
 
+    function fmtXp(n) {
+      const num = Math.round(Math.abs(Number(n) || 0));
+      return (Number(n) < 0 ? "−" : "") + String(num).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    }
+
+    function diffDays(d1, d2) {
+      const a = d1.split("-").map(Number);
+      const b = d2.split("-").map(Number);
+      const t1 = new Date(a[0], a[1] - 1, a[2]).getTime();
+      const t2 = new Date(b[0], b[1] - 1, b[2]).getTime();
+      return Math.round((t2 - t1) / 86400000);
+    }
+
     function getRankInfo(xp) {
-      let current = RANKS[0], next = RANKS[1];
+      const val = Math.max(0, Math.floor(Number(xp) || 0));
+      let idx = 0;
       for (let i = 0; i < RANKS.length; i++) {
-        if (xp >= RANKS[i].minXp) {
-          current = RANKS[i];
-          next = RANKS[i + 1] || null;
-        }
+        if (val >= RANKS[i].minXp) idx = i;
       }
-      const pct = next ? Math.min(100, Math.round(((xp - current.minXp) / (next.minXp - current.minXp)) * 100)) : 100;
-      return { current: current, next: next, pct: pct };
+      const current = RANKS[idx];
+      const next = RANKS[idx + 1] || null;
+      const span = next ? (next.minXp - current.minXp) : 1000;
+      const lpInTier = val - current.minXp;
+      const pct = next ? Math.min(100, Math.round((lpInTier / span) * 100)) : 100;
+      return { idx: idx, current: current, next: next, pct: pct, lpInTier: lpInTier, span: span };
+    }
+
+    function markTimeOfDayBadges() {
+      const now = new Date();
+      const mins = now.getHours() * 60 + now.getMinutes();
+      if (mins < 7 * 60 + 30) st.hasEarlyBird = true;
+      if (mins >= 22 * 60 + 30) st.hasNightOwl = true;
+    }
+
+    function restoreOneRevokedBadge() {
+      if (!st.revokedBadges || typeof st.revokedBadges !== "object") return null;
+      const ids = Object.keys(st.revokedBadges);
+      if (!ids.length) return null;
+      const pick = ids[Math.floor(Math.random() * ids.length)];
+      delete st.revokedBadges[pick];
+      st.badges[pick] = todayStr();
+      const b = BADGES_DEF.find(function(x) { return x.id === pick; });
+      if (b) {
+        const justPlayed = (Date.now() - lastSoundAt) < 260;
+        setTimeout(function() { playSound("restore"); }, justPlayed ? 280 : 0);
+        toast("🔄 Phục hồi huy chương: " + b.icon + " " + b.title + "!");
+      }
+      return b || null;
+    }
+
+    function checkStreakBreakPenalty() {
+      const td = todayStr();
+      if (!st.lastStudyDate || (st.streak || 0) < 1) return null;
+      const gap = diffDays(st.lastStudyDate, td);
+      if (gap <= 1 || st.lastStreakPenaltyDate === td) return null;
+
+      const missedDays = gap - 1;
+      const oldStreak = st.streak;
+      const oldXp = Math.max(0, Math.floor(st.xp || 0));
+      const oldInfo = getRankInfo(oldXp);
+
+      let newXp = 0;
+      if (oldInfo.idx > 0) {
+        const prevRank = RANKS[oldInfo.idx - 1];
+        const prevSpan = RANKS[oldInfo.idx].minXp - prevRank.minXp;
+        const keepRatio = Math.max(0.10, 0.45 - Math.max(0, missedDays - 1) * 0.15);
+        newXp = prevRank.minXp + Math.round(prevSpan * keepRatio);
+      } else {
+        newXp = Math.floor(oldXp * 0.5);
+      }
+      const xpLost = Math.max(0, oldXp - newXp);
+      st.xp = newXp;
+      const newInfo = getRankInfo(st.xp);
+
+      const owned = Object.keys(st.badges || {});
+      const ratio = missedDays >= 3 ? 0.35 : (missedDays === 2 ? 0.25 : 0.18);
+      const loseCount = owned.length ? Math.max(1, Math.min(owned.length, Math.min(4, Math.ceil(owned.length * ratio)))) : 0;
+      for (let i = owned.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = owned[i]; owned[i] = owned[j]; owned[j] = tmp;
+      }
+      const lostIds = owned.slice(0, loseCount);
+      if (!st.revokedBadges || typeof st.revokedBadges !== "object") st.revokedBadges = {};
+      lostIds.forEach(function(bid) {
+        delete st.badges[bid];
+        st.revokedBadges[bid] = { revokedAt: td, reason: "Đứt chuỗi " + oldStreak + " ngày" };
+      });
+
+      st.streak = 0;
+      st.hasLostStreakBefore = true;
+      st.lastStreakPenaltyDate = td;
+      st.lastStudyDate = "";
+
+      const rec = {
+        date: td,
+        oldStreak: oldStreak,
+        missedDays: missedDays,
+        oldRank: oldInfo.current.name,
+        newRank: newInfo.current.name,
+        xpLost: xpLost,
+        lostBadgeIds: lostIds
+      };
+      if (!Array.isArray(st.lostBadgesHistory)) st.lostBadgesHistory = [];
+      st.lostBadgesHistory.unshift(rec);
+      st.lostBadgesHistory = st.lostBadgesHistory.slice(0, 10);
+      pendingDemotionInfo = rec;
+      save(true);
+      return rec;
+    }
+
+    function showDemotionModal(rec) {
+      const body = document.getElementById("demotionModalBody");
+      if (!body || !rec) return;
+      const lostHtml = (rec.lostBadgeIds && rec.lostBadgeIds.length)
+        ? rec.lostBadgeIds.map(function(id) {
+            const b = BADGES_DEF.find(function(x) { return x.id === id; });
+            return b ? ('<span class="badge badge-danger" style="margin:3px;">💔 ' + b.icon + ' ' + escHtml(b.title) + '</span>') : '';
+          }).join("")
+        : '<span style="font-size:12.5px;color:var(--muted);">Chưa có huy chương nào bị mất.</span>';
+
+      body.innerHTML =
+        '<div class="demote-banner">' +
+          '<div style="font-size:34px;margin-bottom:4px;">💔📉</div>' +
+          '<div style="font-size:calc(18px * var(--fs));font-weight:900;">MẤT CHUỖI ' + rec.oldStreak + ' NGÀY!</div>' +
+          '<div style="font-size:calc(12.5px * var(--fs));opacity:.92;margin-top:4px;">Nghỉ ' + rec.missedDays + ' ngày • Bị phạt <b>−' + fmtXp(rec.xpLost) + ' XP</b></div>' +
+        '</div>' +
+        '<div class="ex-box" style="text-align:center;font-weight:800;font-size:calc(14px * var(--fs));">' +
+          escHtml(rec.oldRank) + ' <span style="color:var(--danger);padding:0 6px;">→</span> <span style="color:var(--danger-text);">' + escHtml(rec.newRank) + '</span>' +
+        '</div>' +
+        '<div style="margin:10px 0;">' +
+          '<div class="section-title" style="margin:0 0 6px;">Huy chương bị rơi (' + (rec.lostBadgeIds ? rec.lostBadgeIds.length : 0) + ')</div>' +
+          '<div>' + lostHtml + '</div>' +
+        '</div>' +
+        '<div class="signal-box" style="margin-bottom:12px;">💡 <b>Cách gỡ lại:</b> Hoàn thành 1 bài Quiz buổi đạt <b>≥ 85%</b> hoặc chạm lại mốc chuỗi ngày để tự động khôi phục 1 huy chương đã mất!</div>' +
+        '<button class="btn btn-primary" onclick="closeDemotionModal()">💪 Vào học gỡ rank ngay!</button>';
+      document.getElementById("demotionModal").classList.add("open");
+      playSound("demote");
+    }
+
+    function closeDemotionModal() {
+      const m = document.getElementById("demotionModal");
+      if (m) m.classList.remove("open");
     }
 
     function ensureDailyQuestsFresh() {
@@ -23345,7 +23716,6 @@
       if (!st.dailyQuests || st.dailyQuests.date !== td) {
         st.dailyQuests = defaultDailyQuests(td);
       }
-      // Tự động đồng bộ số câu Quiz đúng hôm nay từ lịch sử làm bài (tránh bị kẹt 0/10)
       if (Array.isArray(st.quizHistory) && st.quizHistory.length) {
         let todayQuizSum = 0;
         st.quizHistory.forEach(function(h) {
@@ -23361,24 +23731,46 @@
 
     function touchStreak() {
       const td = todayStr();
-      if (st.lastStudyDate === td) return;
+      markTimeOfDayBadges();
+      if (st.lastStudyDate === td) return { bonusXp: 0, labels: [] };
       const yesterday = addDays(td, -1);
       if (st.lastStudyDate === yesterday) {
         st.streak = (st.streak || 0) + 1;
       } else {
+        if (st.lastStudyDate && (st.streak || 0) > 0) {
+          const rec = checkStreakBreakPenalty();
+          if (rec) setTimeout(function() { showDemotionModal(rec); }, 250);
+        }
         st.streak = 1;
       }
       if (st.streak > (st.bestStreak || 0)) st.bestStreak = st.streak;
       st.lastStudyDate = td;
+
+      let bonusXp = 0;
+      const labels = [];
+      if (!st.claimedStreakMilestones || typeof st.claimedStreakMilestones !== "object") st.claimedStreakMilestones = {};
+      STREAK_MILESTONES.forEach(function(m) {
+        if (st.streak >= m.days && !st.claimedStreakMilestones[String(m.days)]) {
+          st.claimedStreakMilestones[String(m.days)] = true;
+          st.xp = (st.xp || 0) + m.xp;
+          bonusXp += m.xp;
+          labels.push(m.label);
+          restoreOneRevokedBadge();
+        }
+      });
+      return { bonusXp: bonusXp, labels: labels };
     }
 
-    function awardXP(amount, reason) {
-      const oldRank = getRankInfo(st.xp).current.id;
-      st.xp = (st.xp || 0) + amount;
-      touchStreak();
+    function awardXP(baseAmount, reason, opts) {
+      const o = opts || {};
+      const oldInfo = getRankInfo(st.xp);
+      const gain = o.flat ? Math.round(baseAmount) : Math.max(1, Math.round(baseAmount * oldInfo.current.gainMul));
+      st.xp = (st.xp || 0) + gain;
+      const sInfo = touchStreak() || { bonusXp: 0, labels: [] };
       const newBadges = checkBadges(true);
-      const newRank = getRankInfo(st.xp).current;
-      const rankedUp = newRank.id !== oldRank;
+      const newInfo = getRankInfo(st.xp);
+      const rankedUp = newInfo.idx > oldInfo.idx;
+      lastAwardSpecial = rankedUp || newBadges.length > 0 || sInfo.bonusXp > 0;
       save();
       updateTopBar();
 
@@ -23386,40 +23778,109 @@
       if (rankedUp) {
         setTimeout(function() { playSound("levelup"); }, justPlayed ? 320 : 0);
         launchConfetti();
-        toast("👑 THĂNG CẤP " + newRank.name + "! (+" + amount + " XP)");
+        toast((newInfo.current.tier === "challenger" ? "🏆 ĐỈNH CAO " : "👑 THĂNG BẬC ") + oldInfo.current.name + " → " + newInfo.current.name + "! (+" + fmtXp(gain + sInfo.bonusXp) + " XP)");
       } else if (newBadges.length) {
         setTimeout(function() { playSound("badge"); }, justPlayed ? 260 : 0);
         launchConfetti();
-        toast("🏅 Đạt danh hiệu mới: " + newBadges.map(function(b) { return b.title; }).join(", ") + "!");
+        const bXp = newBadges.reduce(function(sum, b) { return sum + (b.xp || 0); }, 0);
+        toast("🏅 Mở huy chương: " + newBadges.map(function(b) { return b.title; }).join(", ") + (bXp ? " (+" + fmtXp(bXp) + " XP)" : "") + "!");
+      } else if (sInfo.bonusXp > 0) {
+        setTimeout(function() { playSound("win"); }, justPlayed ? 260 : 0);
+        launchConfetti();
+        toast("🔥 Đạt " + sInfo.labels.join(", ") + "! Thưởng +" + fmtXp(sInfo.bonusXp) + " XP!");
       } else if (reason) {
-        toast(reason + " (+" + amount + " XP)");
+        toast(reason + " (+" + fmtXp(gain) + " XP)");
       }
+      return gain;
+    }
+
+    function penalizeXP(baseAmount, reason) {
+      const oldInfo = getRankInfo(st.xp);
+      const loss = Math.max(1, Math.round(baseAmount * oldInfo.current.lossMul));
+      st.xp = Math.max(0, (st.xp || 0) - loss);
+      const newInfo = getRankInfo(st.xp);
+      save();
+      updateTopBar();
+      const justPlayed = (Date.now() - lastSoundAt) < 260;
+      if (newInfo.idx < oldInfo.idx) {
+        lastAwardSpecial = true;
+        setTimeout(function() { playSound("demote"); }, justPlayed ? 240 : 0);
+        toast("📉 TỤT BẬC: " + oldInfo.current.name + " → " + newInfo.current.name + " (−" + fmtXp(loss) + " XP)");
+      } else if (reason) {
+        toast(reason + " (−" + fmtXp(loss) + " XP)");
+      }
+      return loss;
     }
 
     function checkBadges(silentNotify) {
       const td = todayStr();
       const unlockedNow = [];
-      function unlock(id) {
-        if (!st.badges[id]) {
-          st.badges[id] = td;
-          const b = BADGES_DEF.find(function(x) { return x.id === id; });
-          if (b) unlockedNow.push(b);
-        }
-      }
-      if (Object.keys(st.completedSections).length >= 1) unlock("b_first_sec");
-      if ((st.quick15Count || 0) >= 1) unlock("b_quick15");
-      if ((st.maxCombo || 0) >= 5) unlock("b_combo5");
-      if ((st.streak || 0) >= 3) unlock("b_streak3");
-      if (Object.keys(st.hiddenMistakes).length >= 3) unlock("b_mistake");
-      if (Object.keys(st.knownVocab).length >= 15) unlock("b_vocab15");
-      if ((st.aiHistory || []).length >= 1 || (st.aiQuizzes || []).length >= 1) unlock("b_ai_exam");
-      if ((st.xp || 0) >= 800) unlock("b_rank_b1");
+      if (!st.earnedBadgeOnce || typeof st.earnedBadgeOnce !== "object") st.earnedBadgeOnce = {};
+      if (!st.revokedBadges || typeof st.revokedBadges !== "object") st.revokedBadges = {};
 
-      if (unlockedNow.length && !silentNotify) {
-        const justPlayed = (Date.now() - lastSoundAt) < 260;
-        setTimeout(function() { playSound("badge"); }, justPlayed ? 260 : 0);
-        launchConfetti();
-        toast("🏅 Đạt danh hiệu mới: " + unlockedNow.map(function(b) { return b.title; }).join(", ") + "!");
+      function unlock(id) {
+        if (st.badges[id] || st.revokedBadges[id]) return;
+        st.badges[id] = td;
+        const b = BADGES_DEF.find(function(x) { return x.id === id; });
+        if (!b) return;
+        if (!st.earnedBadgeOnce[id]) {
+          st.earnedBadgeOnce[id] = true;
+          st.xp = (st.xp || 0) + (b.xp || 0);
+        }
+        unlockedNow.push(b);
+      }
+
+      const secs = Object.keys(st.completedSections || {}).length;
+      const lessonsDone = Object.keys(st.completedLessons || {}).length;
+      const vocabDone = Object.keys(st.knownVocab || {}).length;
+      const mistakesCleared = Object.keys(st.hiddenMistakes || {}).length;
+      const sk = st.skillsUsed || {};
+      const has4Skills = !!(sk.listening && sk.speaking && sk.reading && sk.writing);
+
+      if ((st.streak || 0) >= 3) unlock("b_streak3");
+      if ((st.streak || 0) >= 7) unlock("b_streak7");
+      if ((st.streak || 0) >= 14) unlock("b_streak14");
+      if ((st.streak || 0) >= 30) unlock("b_streak30");
+      if ((st.xp || 0) >= 2160) unlock("b_rank_gold");
+      if ((st.xp || 0) >= 6160) unlock("b_rank_diamond");
+      if ((st.xp || 0) >= 12500) unlock("b_rank_challenger");
+
+      if ((st.maxCombo || 0) >= 5) unlock("b_combo5");
+      if ((st.maxCombo || 0) >= 10) unlock("b_combo10");
+      if ((st.maxCombo || 0) >= 15) unlock("b_combo15");
+      if ((st.perfectQuizCount || 0) >= 1) unlock("b_perfect_quiz");
+      if ((st.totalQuizCorrect || 0) >= 100) unlock("b_quiz_100");
+      if ((st.totalQuizCorrect || 0) >= 500) unlock("b_quiz_500");
+      if (mistakesCleared >= 3) unlock("b_mistake");
+
+      if (secs >= 1) unlock("b_first_sec");
+      if (lessonsDone >= 5) unlock("b_lesson5");
+      if (lessonsDone >= 15) unlock("b_lesson15");
+      if (lessonsDone >= 40) unlock("b_lesson40");
+      if (vocabDone >= 15) unlock("b_vocab15");
+      if (vocabDone >= 100) unlock("b_vocab100");
+      if (vocabDone >= 300) unlock("b_vocab300");
+
+      if ((st.aiHistory || []).length >= 1 || (st.aiQuizzes || []).length >= 1) unlock("b_ai_exam");
+      if ((st.mockHighScoreCount || 0) >= 1) unlock("b_mock_win");
+      if (has4Skills) unlock("b_4skills");
+      if (mistakesCleared >= 20) unlock("b_mistake_master");
+
+      if ((st.quick15Count || 0) >= 1) unlock("b_quick15");
+      if ((st.quick15Count || 0) >= 5) unlock("b_quick15_5");
+      if (st.hasEarlyBird) unlock("b_early_bird");
+      if (st.hasNightOwl) unlock("b_night_owl");
+      if (st.hasLostStreakBefore && (st.streak || 0) >= 3) unlock("b_comeback");
+
+      if (unlockedNow.length) {
+        save();
+        if (!silentNotify) {
+          const justPlayed = (Date.now() - lastSoundAt) < 260;
+          setTimeout(function() { playSound("badge"); }, justPlayed ? 260 : 0);
+          launchConfetti();
+          const bXp = unlockedNow.reduce(function(sum, b) { return sum + (b.xp || 0); }, 0);
+          toast("🏅 Đạt " + unlockedNow.length + " huy chương mới!" + (bXp ? " (+" + fmtXp(bXp) + " XP)" : ""));
+        }
       }
       return unlockedNow;
     }
@@ -23629,7 +24090,7 @@
       document.getElementById("soundBtn").textContent = st.soundOn ? "🔊" : "🔇";
       document.getElementById("streakNum").textContent = String(st.streak || 0);
       const r = getRankInfo(st.xp);
-      document.getElementById("topSubTitle").textContent = r.current.name + " • " + st.xp + " XP • Học offline & AI";
+      document.getElementById("topSubTitle").textContent = r.current.icon + " " + r.current.name + " • " + fmtXp(st.xp) + " XP";
     }
 
     document.getElementById("themeBtn").onclick = function() {
@@ -23970,10 +24431,21 @@
       st.quizHistory.unshift({ date: todayStr(), mode: label, score: sc, total: total });
       ensureDailyQuestsFresh();
       st.dailyQuests.quizCorrect = (st.dailyQuests.quizCorrect || 0) + sc;
+      if (!st.skillsUsed) st.skillsUsed = {};
+      st.skillsUsed[skill] = true;
+      st.totalQuizCorrect = (st.totalQuizCorrect || 0) + sc;
+      const wrongCnt = Math.max(0, total - sc);
+      st.totalQuizWrong = (st.totalQuizWrong || 0) + wrongCnt;
       save();
       if (sc >= Math.ceil(total * 0.6)) { playSound("win"); launchConfetti(); }
       else { playSound("finish"); }
-      awardXP(sc * 6 + 15, "Hoàn thành bài " + label + " (" + sc + "/" + total + ")");
+      lastAwardSpecial = false;
+      const gMcq = sc > 0 ? awardXP(sc * 8 + 15, "") : 0;
+      const lMcq = wrongCnt > 0 ? penalizeXP(wrongCnt * 10, "") : 0;
+      if (!lastAwardSpecial) {
+        const netMcq = gMcq - lMcq;
+        toast("Hoàn thành " + label + " (" + sc + "/" + total + ") • " + (netMcq >= 0 ? "+" : "−") + fmtXp(Math.abs(netMcq)) + " XP");
+      }
       preserveScrollRun(renderLearnView);
     }
 
@@ -24072,6 +24544,8 @@
         bucket.updatedAt = todayStr();
         st.aiHistory.unshift({ date: todayStr(), skill: "Speaking – " + lesson.title.split(":")[0], title: spData.title || lesson.title, wc: wc, feedback: reply.slice(0, 600) });
         st.aiHistory = st.aiHistory.slice(0, 40);
+        if (!st.skillsUsed) st.skillsUsed = {};
+        st.skillsUsed.speaking = true;
         checkBadges();
         save();
         lpLoading = false;
@@ -24118,6 +24592,8 @@
         bucket.updatedAt = todayStr();
         st.aiHistory.unshift({ date: todayStr(), skill: "Writing – " + lesson.title.split(":")[0], title: wrData.title || lesson.title, wc: wc, feedback: reply.slice(0, 600) });
         st.aiHistory = st.aiHistory.slice(0, 40);
+        if (!st.skillsUsed) st.skillsUsed = {};
+        st.skillsUsed.writing = true;
         checkBadges();
         save();
         lpLoading = false;
@@ -24482,15 +24958,22 @@
       } else {
         st.completedSections[secId] = true;
         st.dailyQuests.secDone = (st.dailyQuests.secDone || 0) + 1;
+        if (!st.rewardedSections) st.rewardedSections = {};
+        if (!st.rewardedLessons) st.rewardedLessons = {};
+        const secFresh = !st.rewardedSections[secId];
+        st.rewardedSections[secId] = true;
         const allSecsNowDone = l.sections && l.sections.length > 0 && l.sections.every(function(s) { return !!st.completedSections[s.secId]; });
         if (allSecsNowDone && !wasLessonDone) {
           st.completedLessons[lessonId] = true;
           playSound("win");
           launchConfetti();
-          awardXP(35, "Hoàn thành toàn bộ lý thuyết " + l.title.split(":")[0]);
+          const bonus = secFresh ? 48 : 0;
+          if (bonus > 0) awardXP(bonus, "Hoàn thành toàn bộ lý thuyết " + l.title.split(":")[0]);
+          else toast("Đã đánh dấu hoàn thành toàn bộ lý thuyết " + l.title.split(":")[0]);
         } else {
           playSound("correct", 1);
-          awardXP(15, "Hoàn thành mục kiến thức");
+          if (secFresh) awardXP(16, "Hoàn thành mục kiến thức");
+          else toast("Đã đánh dấu lại mục kiến thức.");
         }
       }
       save();
@@ -24509,7 +24992,15 @@
         (l.sections || []).forEach(function(s) { st.completedSections[s.secId] = true; });
         playSound("win");
         launchConfetti();
-        awardXP(50, "Hoàn thành " + l.title.split(":")[0]);
+        if (!st.rewardedLessons) st.rewardedLessons = {};
+        if (!st.rewardedLessons[lessonId]) {
+          st.rewardedLessons[lessonId] = true;
+          awardXP(48, "Hoàn thành " + l.title.split(":")[0]);
+        } else {
+          touchStreak();
+          checkBadges(false);
+          toast("Đã đánh dấu hoàn thành " + l.title.split(":")[0] + "!");
+        }
       }
       save();
       preserveScrollRun(renderAll, anchorBtnId || "lessonDoneBtnTop");
@@ -24524,7 +25015,16 @@
         st.knownVocab[vocabId] = true;
         st.dailyQuests.vocabOrMistake = (st.dailyQuests.vocabOrMistake || 0) + 1;
         playSound("star");
-        awardXP(5);
+        if (!st.rewardedVocab) st.rewardedVocab = {};
+        if (!st.rewardedVocab[vocabId]) {
+          st.rewardedVocab[vocabId] = true;
+          awardXP(6);
+        } else {
+          touchStreak();
+          checkBadges(false);
+          save();
+          updateTopBar();
+        }
       }
       save();
       preserveScrollRun(renderAll, "vcard_" + vocabId);
@@ -24712,16 +25212,21 @@
       }
 
       el.innerHTML =
-        // XP & Rank bar
-        '<div class="card xp-card">' +
+        // XP & LoL Rank bar
+        '<div class="card xp-card" style="cursor:pointer;" onclick="rankTableOpen=true;dirtyTabs.progress=true;switchTab(\'progress\')">' +
           '<div class="xp-row">' +
-            '<div style="display:flex;align-items:center;gap:8px;">' +
-              '<span class="rank-tag">' + rInfo.current.name + '</span>' +
-              '<span style="font-size:calc(13px * var(--fs));font-weight:800;">' + st.xp + ' XP</span>' +
+            '<div style="display:flex;align-items:center;gap:7px;min-width:0;">' +
+              '<span class="rank-tag" style="background:' + rInfo.current.grad + ';white-space:nowrap;">' + rInfo.current.icon + ' ' + escHtml(rInfo.current.name) + '</span>' +
+              '<span style="font-size:calc(13px * var(--fs));font-weight:800;white-space:nowrap;">' + fmtXp(st.xp) + ' XP</span>' +
             '</div>' +
-            '<span style="font-size:calc(11.5px * var(--fs));color:var(--muted);">' + (rInfo.next ? ('Còn ' + (rInfo.next.minXp - st.xp) + ' XP → ' + rInfo.next.id) : 'Đỉnh cao B2 🏆') + '</span>' +
+            '<span style="font-size:calc(11px * var(--fs));color:var(--muted);white-space:nowrap;">' + (rInfo.next ? ('Còn ' + fmtXp(rInfo.next.minXp - st.xp) + ' → ' + escHtml(rInfo.next.short)) : 'Đỉnh cao B1 🏆') + '</span>' +
           '</div>' +
-          '<div class="progress-wrap"><div class="progress-fill" style="width:' + rInfo.pct + '%"></div></div>' +
+          '<div class="progress-wrap"><div class="progress-fill ' + (rInfo.current.tier === "challenger" || rInfo.current.tier === "grandmaster" ? "fire" : "") + '" style="width:' + rInfo.pct + '%"></div></div>' +
+          '<div class="rank-mul-row">' +
+            '<span class="rank-chip-sm rank-chip-gain">Đúng +' + Math.round(10 * rInfo.current.gainMul) + ' XP</span>' +
+            '<span class="rank-chip-sm rank-chip-loss">Sai −' + Math.round(16 * rInfo.current.lossMul) + ' XP</span>' +
+            '<span style="margin-left:auto;color:var(--muted);font-size:calc(10.5px * var(--fs));">Xem bảng Rank ▸</span>' +
+          '</div>' +
         '</div>' +
 
         // Prominent Quick 15-Min Study Mode
@@ -24821,7 +25326,7 @@
       q15.fcList = (lesson.vocab || []).slice().sort(function() { return Math.random() - 0.5; }).slice(0, 7);
       q15.fcIdx = 0; q15.fcFlipped = false;
       q15.quizList = (lesson.quizzes || []).slice().sort(function() { return Math.random() - 0.5; }).slice(0, 8);
-      q15.quizIdx = 0; q15.quizSel = null; q15.quizScore = 0; q15.combo = 0;
+      q15.quizIdx = 0; q15.quizSel = null; q15.quizScore = 0; q15.combo = 0; q15.xpDelta = 0; q15.lastDelta = 0;
 
       document.getElementById("quick15Overlay").classList.add("open");
       q15.timerId = setInterval(function() {
@@ -24861,12 +25366,19 @@
         q15.combo++;
         if (q15.combo > (st.maxCombo || 0)) st.maxCombo = q15.combo;
         st.dailyQuests.quizCorrect = (st.dailyQuests.quizCorrect || 0) + 1;
+        st.totalQuizCorrect = (st.totalQuizCorrect || 0) + 1;
         playQuizAnswerSound(true, q15.combo);
-        checkBadges(false);
+        const g15 = awardXP(10 + (q15.combo >= 3 ? 4 : 0), "");
+        q15.lastDelta = g15;
+        q15.xpDelta = (q15.xpDelta || 0) + g15;
       } else {
         q15.combo = 0;
+        st.totalQuizWrong = (st.totalQuizWrong || 0) + 1;
         recordMistake(item.quizId);
         playQuizAnswerSound(false, 0);
+        const l15 = penalizeXP(16, "");
+        q15.lastDelta = -l15;
+        q15.xpDelta = (q15.xpDelta || 0) - l15;
       }
       save();
       renderQuick15();
@@ -24891,7 +25403,8 @@
       st.quizHistory.unshift({ date: todayStr(), mode: "Học nhanh 15'", score: q15.quizScore, total: q15.quizList.length });
       playSound("win");
       launchConfetti();
-      awardXP(80, "Hoàn thành phiên Học nhanh 15 phút & Giữ Streak!");
+      const q15Bonus = awardXP(55, "Hoàn thành phiên Học nhanh 15 phút & Giữ Streak!");
+      q15.xpDelta = (q15.xpDelta || 0) + q15Bonus;
       renderQuick15();
     }
 
@@ -24959,7 +25472,7 @@
             '<div style="font-size:calc(15px * var(--fs));font-weight:700;margin:10px 0 12px;">' + escHtml(q.q) + '</div>' +
             opts +
             (q15.quizSel !== null
-              ? '<div class="quiz-exp"><b>Giải thích:</b> ' + escHtml(q.e) + '</div>' +
+              ? '<div class="quiz-exp"><b>Giải thích:</b> ' + (q15.lastDelta !== 0 ? '<span class="xp-delta-pill ' + (q15.lastDelta > 0 ? "xp-delta-plus" : "xp-delta-minus") + '">' + (q15.lastDelta > 0 ? "+" : "−") + fmtXp(Math.abs(q15.lastDelta)) + ' XP</span> ' : '') + escHtml(q.e) + '</div>' +
                 '<button class="btn btn-primary" style="margin-top:10px;" onclick="q15NextQuiz()">' + (q15.quizIdx + 1 < q15.quizList.length ? "Câu tiếp theo →" : "Hoàn tất phiên 15 phút 🎉") + '</button>'
               : '') +
           '</div>';
@@ -24969,7 +25482,7 @@
           '<div class="card" style="text-align:center;padding:28px 16px;">' +
             '<div style="font-size:48px;margin-bottom:8px;">🔥🎉</div>' +
             '<h2 style="font-size:calc(20px * var(--fs));font-weight:800;margin-bottom:6px;">Tuyệt vời! Giữ vững Streak hôm nay!</h2>' +
-            '<p style="color:var(--muted);font-size:calc(13.5px * var(--fs));margin-bottom:14px;">Bạn đã hoàn thành trọn vẹn 3 chặng Học nhanh 15 phút và nhận <b>+80 XP</b>.</p>' +
+            '<p style="color:var(--muted);font-size:calc(13.5px * var(--fs));margin-bottom:14px;">Biến động XP phiên này: <b>' + ((q15.xpDelta || 0) >= 0 ? "+" : "−") + fmtXp(Math.abs(q15.xpDelta || 0)) + ' XP</b> (' + escHtml(getRankInfo(st.xp).current.name) + ').</p>' +
             '<div style="font-size:26px;font-weight:800;color:var(--primary);margin-bottom:16px;">Mini-Quiz: ' + q15.quizScore + '/' + q15.quizList.length + ' (' + pct + '%)</div>' +
             '<button class="btn btn-primary" onclick="closeQuick15()">Quay về màn hình chính</button>' +
           '</div>';
@@ -25260,6 +25773,8 @@
         score: 0,
         combo: 0,
         maxComboRun: 0,
+        xpDelta: 0,
+        lastDelta: 0,
         finished: false
       };
       renderQuizView();
@@ -25335,15 +25850,25 @@
         if (quizSession.combo > quizSession.maxComboRun) quizSession.maxComboRun = quizSession.combo;
         if (quizSession.combo > (st.maxCombo || 0)) st.maxCombo = quizSession.combo;
         st.dailyQuests.quizCorrect = (st.dailyQuests.quizCorrect || 0) + 1;
+        st.totalQuizCorrect = (st.totalQuizCorrect || 0) + 1;
         playQuizAnswerSound(true, quizSession.combo);
-        awardXP(5 + (quizSession.combo >= 3 ? 3 : 0));
+        const comboBonus = quizSession.combo >= 5 ? 6 : (quizSession.combo >= 3 ? 3 : 0);
+        const gain = awardXP(10 + comboBonus, "");
+        quizSession.lastDelta = gain;
+        quizSession.xpDelta = (quizSession.xpDelta || 0) + gain;
       } else {
         quizSession.combo = 0;
+        st.totalQuizWrong = (st.totalQuizWrong || 0) + 1;
         if (!Array.isArray(quizSession.wrongIds)) quizSession.wrongIds = [];
         if (q.quizId && quizSession.wrongIds.indexOf(q.quizId) === -1) quizSession.wrongIds.push(q.quizId);
         recordMistake(q.quizId);
         playQuizAnswerSound(false, 0);
+        const loss = penalizeXP(16, "");
+        quizSession.lastDelta = -loss;
+        quizSession.xpDelta = (quizSession.xpDelta || 0) - loss;
       }
+      dirtyTabs.learn = true;
+      dirtyTabs.progress = true;
       save();
       renderQuizView();
     }
@@ -25359,6 +25884,10 @@
         const pct = Math.round((quizSession.score / quizSession.list.length) * 100);
         st.quizHistory.unshift({ date: todayStr(), mode: quizSession.title, score: quizSession.score, total: quizSession.list.length });
         let autoDoneLessonMsg = "";
+        let bonusBase = 0;
+        if (quizSession.score === quizSession.list.length && quizSession.list.length >= 10) {
+          st.perfectQuizCount = (st.perfectQuizCount || 0) + 1;
+        }
         if (quizSession.modeKey.indexOf("lesson_") === 0) {
           const prev = st.lessonBestScores[quizSession.modeKey];
           if (!prev || quizSession.score >= prev.best) {
@@ -25366,17 +25895,28 @@
           }
           if (pct >= 70 && !st.completedLessons[quizSession.modeKey]) {
             st.completedLessons[quizSession.modeKey] = true;
+            if (!st.rewardedLessons) st.rewardedLessons = {};
+            if (!st.rewardedLessons[quizSession.modeKey]) {
+              st.rewardedLessons[quizSession.modeKey] = true;
+              bonusBase += 48;
+            }
             const doneL = getLessonById(quizSession.modeKey);
             autoDoneLessonMsg = " • Đã hoàn thành " + doneL.title.split(":")[0] + "!";
+          }
+          if (pct >= 85) {
+            restoreOneRevokedBadge();
           }
         }
         save();
         if (pct >= 70) {
           playSound("win");
           launchConfetti();
-          awardXP(30, "Đạt " + pct + "% bài Quiz" + autoDoneLessonMsg);
+          bonusBase += 36 + (pct >= 90 ? 28 : 0);
+          const qBonus = awardXP(bonusBase, "Đạt " + pct + "% bài Quiz" + autoDoneLessonMsg);
+          quizSession.xpDelta = (quizSession.xpDelta || 0) + qBonus;
         } else {
           playSound("finish");
+          checkBadges(false);
         }
         renderQuizView();
         dirtyTabs.learn = true;
@@ -25406,6 +25946,7 @@
           '<div style="font-size:44px;margin-bottom:6px;">' + (pct >= 80 ? "🏆🎉" : pct >= 60 ? "💪✨" : "📚") + '</div>' +
           '<h3 style="font-size:calc(18px * var(--fs));font-weight:800;">Hoàn thành: ' + escHtml(quizSession.title) + '</h3>' +
           '<div style="font-size:32px;font-weight:900;color:var(--primary);margin:10px 0;">' + quizSession.score + ' / ' + quizSession.list.length + ' (' + pct + '%)</div>' +
+          '<div style="margin-bottom:8px;"><span class="rank-tier-pill" style="background:' + getRankInfo(st.xp).current.grad + ';">' + getRankInfo(st.xp).current.icon + ' ' + escHtml(getRankInfo(st.xp).current.name) + '</span> <span class="xp-delta-pill ' + ((quizSession.xpDelta || 0) >= 0 ? "xp-delta-plus" : "xp-delta-minus") + '">' + ((quizSession.xpDelta || 0) >= 0 ? "+" : "−") + fmtXp(Math.abs(quizSession.xpDelta || 0)) + ' XP</span></div>' +
           '<p style="font-size:calc(13px * var(--fs));color:var(--muted);margin-bottom:14px;">Combo cao nhất: <b>x' + quizSession.maxComboRun + '</b> • Các câu làm sai đã tự động lưu vào Sổ tay câu sai.</p>' +
           ((quizSession.wrongIds && quizSession.wrongIds.length)
             ? '<button class="btn btn-danger" style="margin-bottom:8px;" onclick="launchSessionWrongQuiz()">🔥 Làm riêng ' + quizSession.wrongIds.length + ' câu vừa sai ngay</button>'
@@ -25453,7 +25994,7 @@
           '<div style="font-size:calc(15px * var(--fs));font-weight:700;margin:12px 0;">' + escHtml(q.q) + '</div>' +
           optsHtml +
           (quizSession.sel !== null
-            ? '<div class="quiz-exp"><b>💡 Giải thích chi tiết:</b> ' + escHtml(q.e) + '</div>' +
+            ? '<div class="quiz-exp"><b>💡 Giải thích chi tiết:</b> ' + (quizSession.lastDelta !== 0 ? '<span class="xp-delta-pill ' + (quizSession.lastDelta > 0 ? "xp-delta-plus" : "xp-delta-minus") + '">' + (quizSession.lastDelta > 0 ? "+" : "−") + fmtXp(Math.abs(quizSession.lastDelta)) + ' XP</span> ' : '') + escHtml(q.e) + '</div>' +
               (isInMistakes
                 ? '<button class="btn btn-success btn-sm" style="margin-top:8px;" onclick="hideMistakeForever(\'' + q.quizId + '\')">✅ Đã thuộc kỹ (Không hiện lại trong Sổ sai)</button>'
                 : '') +
@@ -25949,6 +26490,8 @@
         wFeedback = reply;
         st.aiHistory.unshift({ date: todayStr(), skill: "Writing", title: pObj.title, wc: wc, feedback: reply.slice(0, 600) });
         st.aiHistory = st.aiHistory.slice(0, 30);
+        if (!st.skillsUsed) st.skillsUsed = {};
+        st.skillsUsed.writing = true;
         examLoading = false; examStatus = "";
         playSound("win");
         awardXP(35, "Hoàn thành bài viết & chấm điểm AI!");
@@ -26055,6 +26598,8 @@
         spFeedback = reply;
         st.aiHistory.unshift({ date: todayStr(), skill: "Speaking Part " + pObj.part, title: pObj.title, wc: countWords(spTranscript), feedback: reply.slice(0, 600) });
         st.aiHistory = st.aiHistory.slice(0, 30);
+        if (!st.skillsUsed) st.skillsUsed = {};
+        st.skillsUsed.speaking = true;
         examLoading = false; examStatus = "";
         playSound("win");
         awardXP(35, "Hoàn thành bài nói & chấm điểm AI!");
@@ -26123,8 +26668,22 @@
       mockSubmitted = true;
       if (mockTimerRun) { clearInterval(mockTimerInt); mockTimerRun = false; }
       st.quizHistory.unshift({ date: todayStr(), mode: "Thi thử " + (mockMode === "reading" ? "Reading" : "Listening"), score: sc, total: cur.questions.length });
+      if (!st.skillsUsed) st.skillsUsed = {};
+      st.skillsUsed[mockMode] = true;
+      st.totalQuizCorrect = (st.totalQuizCorrect || 0) + sc;
+      const mWrong = Math.max(0, cur.questions.length - sc);
+      st.totalQuizWrong = (st.totalQuizWrong || 0) + mWrong;
+      if (cur.questions.length > 0 && (sc / cur.questions.length) >= 0.8) {
+        st.mockHighScoreCount = (st.mockHighScoreCount || 0) + 1;
+      }
       if (sc >= 3) { playSound("win"); launchConfetti(); } else { playSound("finish"); }
-      awardXP(sc * 8 + 10, "Nộp bài thi thử: " + sc + "/" + cur.questions.length);
+      lastAwardSpecial = false;
+      const gMock = sc > 0 ? awardXP(sc * 10 + 12, "") : 0;
+      const lMock = mWrong > 0 ? penalizeXP(mWrong * 10, "") : 0;
+      if (!lastAwardSpecial) {
+        const netMock = gMock - lMock;
+        toast("Nộp bài thi thử " + sc + "/" + cur.questions.length + " • " + (netMock >= 0 ? "+" : "−") + fmtXp(Math.abs(netMock)) + " XP");
+      }
       renderExamView();
     }
 
@@ -26504,22 +27063,77 @@
       toast("Đã đặt lại tiến độ học tập!");
     }
 
+    function setBadgeCatFilter(catId) {
+      badgeCatFilter = catId;
+      playSound("tap");
+      renderProgressView();
+    }
+
+    function toggleRankTable() {
+      rankTableOpen = !rankTableOpen;
+      playSound("tap");
+      renderProgressView();
+    }
+
     function renderProgressView() {
       const el = document.getElementById("view-progress");
       const rInfo = getRankInfo(st.xp);
       const doneCount = Object.keys(st.completedLessons).length;
       const vocabCount = Object.keys(st.knownVocab).length;
       const mistakeCount = Object.keys(st.mistakes).length;
-      const badgesUnlocked = Object.keys(st.badges).length;
+      const badgesUnlocked = Object.keys(st.badges || {}).length;
+      const revokedCount = Object.keys(st.revokedBadges || {}).length;
 
-      const badgesHtml = BADGES_DEF.map(function(b) {
-        const un = !!st.badges[b.id];
-        return '<div class="ach-card ' + (un ? "unlocked" : "") + '">' +
-          '<div class="ach-icon">' + b.icon + '</div>' +
+      const catFilterHtml = '<div class="filter-bar" style="margin-bottom:8px;">' +
+        BADGE_CATS.map(function(c) {
+          const list = c.id === "all" ? BADGES_DEF : BADGES_DEF.filter(function(b) { return b.cat === c.id; });
+          const ownedInCat = list.filter(function(b) { return !!(st.badges && st.badges[b.id]); }).length;
+          return '<button class="chip ' + (badgeCatFilter === c.id ? "active" : "") + '" onclick="setBadgeCatFilter(\'' + c.id + '\')">' + escHtml(c.label) + ' (' + ownedInCat + '/' + list.length + ')</button>';
+        }).join("") +
+      '</div>';
+
+      const shownBadges = badgeCatFilter === "all" ? BADGES_DEF : BADGES_DEF.filter(function(b) { return b.cat === badgeCatFilter; });
+      const badgesHtml = shownBadges.map(function(b) {
+        const un = !!(st.badges && st.badges[b.id]);
+        const rev = !un && !!(st.revokedBadges && st.revokedBadges[b.id]);
+        const cls = un ? "unlocked" : (rev ? "revoked" : "");
+        const xpLbl = un ? ("✓ Đã nhận +" + b.xp + " XP") : (rev ? "💔 Bị rơi — gỡ ≥85% Quiz" : ("+" + b.xp + " XP"));
+        return '<div class="ach-card ' + cls + '">' +
+          '<div class="ach-icon">' + (rev ? "💔" : b.icon) + '</div>' +
           '<div class="ach-title">' + escHtml(b.title) + '</div>' +
           '<div class="ach-desc">' + escHtml(b.desc) + '</div>' +
+          '<span class="ach-xp">' + xpLbl + '</span>' +
         '</div>';
       }).join("");
+
+      const rankRowsHtml = TIER_DEFS.map(function(t) {
+        const isCur = rInfo.current.tier === t[0];
+        const minXp = t[5];
+        const gQ = Math.round(10 * t[8]);
+        const lQ = Math.round(16 * t[9]);
+        const divTxt = t[7].length > 1 ? " (IV–I)" : "";
+        return '<div class="rank-tier-row ' + (isCur ? "is-current" : "") + '">' +
+          '<span class="rank-tier-pill" style="background:' + t[4] + ';">' + t[2] + ' ' + escHtml(t[1]) + divTxt + '</span>' +
+          '<div style="text-align:right;">' +
+            '<div style="font-weight:800;">' + fmtXp(minXp) + '+ XP' + (isCur ? ' • Hiện tại' : '') + '</div>' +
+            '<div style="font-size:calc(10.5px * var(--fs));color:var(--muted);">Đúng <span style="color:var(--success-text);font-weight:700;">+' + gQ + '</span> • Sai <span style="color:var(--danger-text);font-weight:700;">−' + lQ + '</span></div>' +
+          '</div>' +
+        '</div>';
+      }).join("");
+
+      const nextMs = STREAK_MILESTONES.find(function(m) { return (st.streak || 0) < m.days; }) || null;
+      const msChipsHtml = '<div class="streak-ms-row">' + STREAK_MILESTONES.map(function(m) {
+        const reached = (st.claimedStreakMilestones && st.claimedStreakMilestones[String(m.days)]) || (st.streak || 0) >= m.days;
+        return '<span class="streak-ms-chip ' + (reached ? "done" : "") + '">' + (reached ? "✓ " : "") + m.days + 'd (+' + m.xp + ')</span>';
+      }).join("") + '</div>';
+
+      const lostHist = Array.isArray(st.lostBadgesHistory) ? st.lostBadgesHistory : [];
+      const lostHistHtml = lostHist.length
+        ? '<div class="trap-box" style="margin-top:10px;"><b>Lịch sử đứt chuỗi gần đây:</b><ul>' +
+            lostHist.slice(0, 3).map(function(h) {
+              return '<li>' + escHtml(fmtDate(h.date)) + ': mất chuỗi ' + h.oldStreak + ' ngày (' + escHtml(h.oldRank) + ' → ' + escHtml(h.newRank) + ', −' + fmtXp(h.xpLost) + ' XP, rơi ' + (h.lostBadgeIds ? h.lostBadgeIds.length : 0) + ' huy chương)</li>';
+            }).join("") + '</ul></div>'
+        : '';
 
       const upcomingHtml =
         buildPhaseFilterBar(progressPhaseFilter, "setProgressPhase", ALL_LESSONS) +
@@ -26537,10 +27151,29 @@
       el.innerHTML =
         '<h2 style="font-size:calc(18px * var(--fs));font-weight:800;margin-bottom:10px;">Tiến độ, Huy hiệu & Sao lưu</h2>' +
         '<div class="stat-grid">' +
-          '<div class="stat-box"><div class="stat-num">' + rInfo.current.id + '</div><div class="stat-lbl">' + st.xp + ' XP • Cấp bậc</div></div>' +
+          '<div class="stat-box"><div class="stat-num" style="font-size:calc(15.5px * var(--fs));">' + rInfo.current.icon + ' ' + escHtml(rInfo.current.short) + '</div><div class="stat-lbl">' + fmtXp(st.xp) + ' XP • ' + (rInfo.next ? ('Còn ' + fmtXp(rInfo.next.minXp - st.xp)) : 'Đỉnh cao') + '</div></div>' +
           '<div class="stat-box"><div class="stat-num" style="color:var(--fire)">🔥 ' + st.streak + '</div><div class="stat-lbl">Chuỗi ngày (Max: ' + st.bestStreak + ')</div></div>' +
           '<div class="stat-box"><div class="stat-num" style="color:var(--success)">' + doneCount + '/40</div><div class="stat-lbl">Buổi học xong</div></div>' +
           '<div class="stat-box"><div class="stat-num" style="color:var(--ai)">' + vocabCount + '</div><div class="stat-lbl">Từ thuộc • ' + mistakeCount + ' câu sai</div></div>' +
+        '</div>' +
+
+        // LoL Rank Ladder & Streak Milestone Card
+        '<div class="card">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+            '<div class="section-title" style="margin:0;">🏆 Bậc Rank Liên Minh – VSTEP B1</div>' +
+            '<span class="rank-tier-pill" style="background:' + rInfo.current.grad + ';">' + rInfo.current.icon + ' ' + escHtml(rInfo.current.name) + '</span>' +
+          '</div>' +
+          '<div class="progress-wrap"><div class="progress-fill ' + (rInfo.current.tier === "challenger" || rInfo.current.tier === "grandmaster" ? "fire" : "") + '" style="width:' + rInfo.pct + '%"></div></div>' +
+          '<div class="rank-mul-row" style="margin-bottom:8px;">' +
+            '<span class="rank-chip-sm rank-chip-gain">Hệ số cộng ×' + rInfo.current.gainMul.toFixed(2) + ' (Đúng +' + Math.round(10 * rInfo.current.gainMul) + ' XP)</span>' +
+            '<span class="rank-chip-sm rank-chip-loss">Hệ số phạt ×' + rInfo.current.lossMul.toFixed(2) + ' (Sai −' + Math.round(16 * rInfo.current.lossMul) + ' XP)</span>' +
+          '</div>' +
+          '<div style="font-size:calc(12px * var(--fs));color:var(--muted);"><b>Mốc thưởng chuỗi ngày:</b> ' + (nextMs ? ('Còn ' + (nextMs.days - (st.streak || 0)) + ' ngày → nhận +' + nextMs.xp + ' XP phẳng') : 'Đã chinh phục mốc tối đa 40 ngày!') + '</div>' +
+          msChipsHtml +
+          '<div style="font-size:calc(11.5px * var(--fs));color:var(--danger-text);margin-top:6px;">⚠️ Đứt chuỗi 1 ngày trở lên sẽ bị tụt 1 bậc rank, trừ mạnh XP và rơi ngẫu nhiên huy chương!</div>' +
+          '<button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="toggleRankTable()">' + (rankTableOpen ? '▲ Thu gọn bảng 10 bậc Rank' : '▼ Xem bảng 10 bậc Rank (31 cấp • Thách Đấu 12.500 XP)') + '</button>' +
+          (rankTableOpen ? ('<div style="margin-top:10px;">' + rankRowsHtml + '</div>') : '') +
+          lostHistHtml +
         '</div>' +
 
         // Display Font Size & Studio Sound Controls
@@ -26554,7 +27187,7 @@
             '<input id="progFontRange" type="range" class="fs-range" min="85" max="160" step="5" value="' + Math.round((Number(st.fontScale) || 1.12) * 100) + '" oninput="setFontScale(Number(this.value)/100, true)">' +
             '<button class="btn btn-outline btn-sm" style="width:46px;flex-shrink:0;" onclick="adjustFontScale(0.05)">A+</button>' +
           '</div>' +
-          '<button class="btn btn-outline btn-sm" style="margin-top:6px;" onclick="openDisplayModal()">🎛️ Chỉnh Cỡ chữ, Sound Effect & Giọng đọc thủ công</button>' +
+          '<button class="btn btn-outline btn-sm" style="margin-top:6px;" onclick="openDisplayModal()">🎛️ Chỉnh Cỡ chữ & Hiệu ứng âm thanh</button>' +
         '</div>' +
 
         // In-App Lesson Importer & Standalone Index.html Exporter
@@ -26583,12 +27216,16 @@
           '<button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="openBackupModal()">📋 Sao lưu / Khôi phục nhanh bằng văn bản</button>' +
         '</div>' +
 
-        // Badges
+        // Badges (30 achievements across 5 categories)
         '<div class="card">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
-            '<div class="section-title" style="margin:0;">🏅 Huy hiệu thành tựu</div>' +
-            '<span class="badge badge-warning">' + badgesUnlocked + '/' + BADGES_DEF.length + ' đã mở</span>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;flex-wrap:wrap;">' +
+            '<div class="section-title" style="margin:0;">🏅 Kho Huy hiệu thành tựu</div>' +
+            '<div style="display:flex;gap:5px;align-items:center;">' +
+              (revokedCount ? '<span class="badge badge-danger">💔 ' + revokedCount + ' rơi</span>' : '') +
+              '<span class="badge badge-warning">' + badgesUnlocked + '/' + BADGES_DEF.length + ' đã mở</span>' +
+            '</div>' +
           '</div>' +
+          catFilterHtml +
           '<div class="badge-grid">' + badgesHtml + '</div>' +
         '</div>' +
 
@@ -26842,7 +27479,7 @@
       clone.removeAttribute("style");
 
       // Dọn sạch nội dung DOM động & đóng mọi modal trước khi xuất file HTML sạch
-      ["view-learn", "view-quiz", "view-exam", "view-progress", "quick15Content", "roadmapModalBody", "lessonImportModalBody", "displayModalBody"].forEach(function(id) {
+      ["view-learn", "view-quiz", "view-exam", "view-progress", "quick15Content", "roadmapModalBody", "lessonImportModalBody", "displayModalBody", "demotionModalBody"].forEach(function(id) {
         const node = clone.querySelector("#" + id);
         if (node) node.innerHTML = "";
       });
@@ -26853,7 +27490,7 @@
       clone.querySelectorAll(".nav-btn").forEach(function(btn) {
         btn.classList.toggle("active", btn.getAttribute("data-tab") === "learn");
       });
-      ["quick15Overlay", "backupModal", "roadmapModal", "lessonImportModal", "displayModal"].forEach(function(id) {
+      ["quick15Overlay", "backupModal", "roadmapModal", "lessonImportModal", "displayModal", "demotionModal"].forEach(function(id) {
         const node = clone.querySelector("#" + id);
         if (node) node.classList.remove("open");
       });
@@ -26996,8 +27633,14 @@
       if (window._vstepAppBooted) return;
       window._vstepAppBooted = true;
       applyFontScale();
+      checkStreakBreakPenalty();
       checkBadges(true);
       renderAll();
+      if (pendingDemotionInfo) {
+        const rec = pendingDemotionInfo;
+        pendingDemotionInfo = null;
+        setTimeout(function() { showDemotionModal(rec); }, 350);
+      }
     }
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", bootApp);
@@ -27005,6 +27648,7 @@
       bootApp();
     }
   </script>
+
 
 
 </body></html>
