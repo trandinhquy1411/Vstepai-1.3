@@ -24376,21 +24376,22 @@
             "{\"title\":\"Tiêu đề bài viết\",\"taskType\":\"Đoạn văn ứng dụng / Thư B1 / Luận B1\",\"minWords\":120,\"prompt\":\"Nội dung đề bài tiếng Anh kèm gợi ý ngắn tiếng Việt\",\"suggestedVocab\":[\"từ/cấu trúc 1 (nghĩa)\",\"từ/cấu trúc 2 (nghĩa)\"]}";
         }
 
-        const reply = await callGeminiAPI(prompt);
-        const obj = extractJsonSafe(reply);
+        const obj = await callGeminiJSON(prompt, function(d) {
+          if (!d || typeof d !== "object") throw new Error("Dữ liệu AI không phải object JSON.");
+          if (skill === "listening" && (!d.script || !Array.isArray(d.questions) || !d.questions.length)) throw new Error("JSON bài nghe không hợp lệ.");
+          if (skill === "speaking" && (!Array.isArray(d.prompts) || !d.prompts.length)) throw new Error("JSON bài nói không hợp lệ.");
+          if (skill === "reading" && (!d.passage || !Array.isArray(d.questions) || !d.questions.length)) throw new Error("JSON bài đọc không hợp lệ.");
+          if (skill === "writing" && !d.prompt) throw new Error("JSON bài viết không hợp lệ.");
+        });
         getLessonSkillBucket(lessonId, skill);
 
         if (skill === "listening") {
-          if (!obj.script || !Array.isArray(obj.questions) || !obj.questions.length) throw new Error("JSON bài nghe không hợp lệ.");
           st.lessonSkillPractice[lessonId].listening = { data: obj, answers: {}, submitted: false, showScript: false, updatedAt: todayStr() };
         } else if (skill === "speaking") {
-          if (!Array.isArray(obj.prompts) || !obj.prompts.length) throw new Error("JSON bài nói không hợp lệ.");
           st.lessonSkillPractice[lessonId].speaking = { data: obj, userText: "", feedback: "", updatedAt: todayStr() };
         } else if (skill === "reading") {
-          if (!obj.passage || !Array.isArray(obj.questions) || !obj.questions.length) throw new Error("JSON bài đọc không hợp lệ.");
           st.lessonSkillPractice[lessonId].reading = { data: obj, answers: {}, submitted: false, updatedAt: todayStr() };
         } else {
-          if (!obj.prompt) throw new Error("JSON bài viết không hợp lệ.");
           st.lessonSkillPractice[lessonId].writing = { data: obj, userText: "", feedback: "", updatedAt: todayStr() };
         }
 
@@ -26392,23 +26393,42 @@
       }
     }
 
-    async function callGeminiAPI(promptText) {
+    async function callGeminiAPI(promptText, opts) {
       const apiKey = (st.geminiKey || "").trim();
       if (!apiKey) throw new Error("Chưa nhập Gemini API Key! Hãy vào mục 'Cài đặt API' ở tab Phòng thi AI để dán khóa miễn phí.");
       let model = (st.geminiModel || "gemini-3.5-flash-lite").trim();
+      const cfg = opts || {};
+      const wantJson = !!cfg.jsonMode;
 
-      async function req(mName) {
+      async function req(mName, useJsonMime) {
         const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(mName) + ":generateContent?key=" + encodeURIComponent(apiKey);
+        const genCfg = {
+          temperature: typeof cfg.temperature === "number" ? cfg.temperature : (wantJson ? 0.45 : 0.7),
+          maxOutputTokens: typeof cfg.maxOutputTokens === "number" ? cfg.maxOutputTokens : (wantJson ? 8192 : 4096)
+        };
+        if (useJsonMime) genCfg.responseMimeType = "application/json";
         const r = await fetch(url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }], generationConfig: { temperature: 0.7 } })
+          body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }], generationConfig: genCfg })
         });
-        const d = await r.json();
+        let d = null;
+        try { d = await r.json(); } catch (parseErr) { d = null; }
         return { ok: r.ok, status: r.status, data: d };
       }
 
-      let res = await req(model);
+      let useMime = wantJson;
+      let res = await req(model, useMime);
+
+      // Nếu model không hỗ trợ responseMimeType -> tự hạ về chế độ text thuần
+      if (!res.ok && useMime && res.status === 400) {
+        const eMsg = (res.data && res.data.error && res.data.error.message) || "";
+        if (/responseMimeType|JSON mode|mime|not supported/i.test(eMsg)) {
+          useMime = false;
+          res = await req(model, false);
+        }
+      }
+
       if (!res.ok) {
         const errTxt = (res.data && res.data.error && res.data.error.message) || ("HTTP " + res.status);
         const sug = errTxt.match(/models\/(gemini-[a-z0-9.\-]+)/i);
@@ -26421,29 +26441,237 @@
           st.geminiModel = model;
           if (st.detectedModels.indexOf(model) === -1) st.detectedModels.unshift(model);
           save();
-          res = await req(model);
+          res = await req(model, useMime);
+          if (!res.ok && useMime && res.status === 400) {
+            useMime = false;
+            res = await req(model, false);
+          }
         }
         if (!res.ok) {
           throw new Error((res.data && res.data.error && res.data.error.message) || ("HTTP " + res.status));
         }
       }
-      const txt = res.data && res.data.candidates && res.data.candidates[0] && res.data.candidates[0].content && res.data.candidates[0].content.parts
-        ? res.data.candidates[0].content.parts.map(function(p) { return p.text || ""; }).join("\n")
-        : "";
-      if (!txt) throw new Error("Gemini trả về nội dung rỗng.");
+
+      const cand = res.data && res.data.candidates && res.data.candidates[0];
+      const parts = (cand && cand.content && Array.isArray(cand.content.parts)) ? cand.content.parts : [];
+      // Lọc bỏ các phần thought (suy luận nội bộ của model mới) để không làm hỏng JSON
+      const nonThought = parts.filter(function(p) { return p && !p.thought && typeof p.text === "string" && p.text.length > 0; });
+      const activeParts = nonThought.length ? nonThought : parts;
+      const txt = activeParts.map(function(p) { return (p && typeof p.text === "string") ? p.text : ""; }).join("\n").trim();
+      if (!txt) {
+        const fin = cand && cand.finishReason ? (" (" + cand.finishReason + ")") : "";
+        throw new Error("Gemini trả về nội dung rỗng" + fin + ".");
+      }
+      if (cfg.returnMeta) {
+        return { text: txt, finishReason: (cand && cand.finishReason) || "" };
+      }
       return txt;
     }
 
+    function sanitizeJsonControlChars(str) {
+      let out = "";
+      let inStr = false;
+      let esc = false;
+      for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
+        if (esc) {
+          if ('"\\/bfnrtu'.indexOf(ch) !== -1) out += "\\" + ch;
+          else out += ch;
+          esc = false;
+          continue;
+        }
+        if (inStr) {
+          if (ch === "\\") { esc = true; continue; }
+          if (ch === '"') { inStr = false; out += '"'; continue; }
+          if (ch === "\n") { out += "\\n"; continue; }
+          if (ch === "\r") { out += "\\r"; continue; }
+          if (ch === "\t") { out += "\\t"; continue; }
+          if (ch.charCodeAt(0) < 32) { out += " "; continue; }
+          out += ch;
+        } else {
+          if (ch === '"') inStr = true;
+          out += ch;
+        }
+      }
+      if (esc) out += "\\\\";
+      // Bỏ dấu phẩy thừa trước } hoặc ] ngoài chuỗi
+      let finalOut = "";
+      inStr = false;
+      esc = false;
+      for (let i = 0; i < out.length; i++) {
+        const ch = out[i];
+        if (esc) { finalOut += ch; esc = false; continue; }
+        if (inStr) {
+          if (ch === "\\") esc = true;
+          else if (ch === '"') inStr = false;
+          finalOut += ch;
+          continue;
+        }
+        if (ch === '"') { inStr = true; finalOut += ch; continue; }
+        if (ch === ",") {
+          let j = i + 1;
+          while (j < out.length && /\s/.test(out[j])) j++;
+          if (j < out.length && (out[j] === "}" || out[j] === "]")) continue;
+        }
+        finalOut += ch;
+      }
+      return finalOut;
+    }
+
+    function repairInnerJsonQuotes(str) {
+      // Tự sửa lỗi AI lồng dấu nháy kép " chưa escape bên trong chuỗi văn bản JSON
+      let out = "";
+      let inStr = false;
+      let esc = false;
+      const ctxStack = [];
+      for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
+        if (esc) { out += ch; esc = false; continue; }
+        if (inStr) {
+          if (ch === "\\") { out += ch; esc = true; continue; }
+          if (ch === '"') {
+            let j = i + 1;
+            while (j < str.length && /\s/.test(str[j])) j++;
+            const nxt = j < str.length ? str[j] : "";
+            const top = ctxStack.length ? ctxStack[ctxStack.length - 1] : null;
+            let isValidClose = false;
+            if (!nxt || nxt === "}" || nxt === "]") {
+              isValidClose = true;
+            } else if (nxt === ":") {
+              isValidClose = !!(top && top.type === "{" && top.expectingKey);
+            } else if (nxt === ",") {
+              let k = j + 1;
+              while (k < str.length && /\s/.test(str[k])) k++;
+              const afterComma = k < str.length ? str[k] : "";
+              if (top && top.type === "{") {
+                isValidClose = (afterComma === '"' || afterComma === "}");
+              } else {
+                isValidClose = (afterComma === '"' || afterComma === "{" || afterComma === "[" || afterComma === "]" || afterComma === "-" || /[0-9tfn]/.test(afterComma));
+              }
+            }
+            if (isValidClose) {
+              inStr = false;
+              out += '"';
+            } else {
+              out += '\\"';
+            }
+            continue;
+          }
+          out += ch;
+        } else {
+          if (ch === "{") ctxStack.push({ type: "{", expectingKey: true });
+          else if (ch === "[") ctxStack.push({ type: "[", expectingKey: false });
+          else if (ch === "}" || ch === "]") { if (ctxStack.length) ctxStack.pop(); }
+          else if (ch === ":") { if (ctxStack.length && ctxStack[ctxStack.length - 1].type === "{") ctxStack[ctxStack.length - 1].expectingKey = false; }
+          else if (ch === ",") { if (ctxStack.length && ctxStack[ctxStack.length - 1].type === "{") ctxStack[ctxStack.length - 1].expectingKey = true; }
+          else if (ch === '"') inStr = true;
+          out += ch;
+        }
+      }
+      return out;
+    }
+
+    function sliceBalancedJson(text) {
+      const i1 = text.search(/[\[\{]/);
+      if (i1 === -1) return null;
+      let inStr = false, esc = false;
+      const stack = [];
+      for (let i = i1; i < text.length; i++) {
+        const ch = text[i];
+        if (esc) { esc = false; continue; }
+        if (inStr) {
+          if (ch === "\\") esc = true;
+          else if (ch === '"') inStr = false;
+          continue;
+        }
+        if (ch === '"') { inStr = true; continue; }
+        if (ch === "{" || ch === "[") stack.push(ch === "{" ? "}" : "]");
+        else if (ch === "}" || ch === "]") {
+          if (stack.length && stack[stack.length - 1] === ch) {
+            stack.pop();
+            if (!stack.length) return text.slice(i1, i + 1);
+          }
+        }
+      }
+      return text.slice(i1);
+    }
+
+    function repairTruncatedJson(str) {
+      let s = str.trim();
+      let inStr = false, esc = false;
+      const stack = [];
+      for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        if (esc) { esc = false; continue; }
+        if (inStr) {
+          if (ch === "\\") esc = true;
+          else if (ch === '"') inStr = false;
+          continue;
+        }
+        if (ch === '"') inStr = true;
+        else if (ch === "{") stack.push("}");
+        else if (ch === "[") stack.push("]");
+        else if ((ch === "}" || ch === "]") && stack.length && stack[stack.length - 1] === ch) stack.pop();
+      }
+      if (esc) s = s.slice(0, -1);
+      if (inStr) s += '"';
+      s = s.replace(/,\s*$/, "").replace(/:\s*$/, ": null");
+      while (stack.length) s += stack.pop();
+      return sanitizeJsonControlChars(s);
+    }
+
     function extractJsonSafe(raw) {
-      let c = String(raw || "").trim();
-      const f = c.match(/```(?:json)?\s*([\s\S]*?)```/i);
-      if (f) c = f[1].trim();
-      const i1 = c.search(/[\[\{]/);
-      if (i1 === -1) throw new Error("AI không trả đúng định dạng JSON.");
-      const closeCh = c[i1] === "[" ? "]" : "}";
-      const i2 = c.lastIndexOf(closeCh);
-      if (i2 === -1) throw new Error("JSON bị thiếu dấu đóng.");
-      return JSON.parse(c.slice(i1, i2 + 1));
+      let c = String(raw || "").replace(/^\uFEFF/, "").trim();
+      const fClosed = c.match(/```(?:json)?\s*([\s\S]*?)```/i);
+      if (fClosed) c = fClosed[1].trim();
+      else if (/^```(?:json)?/i.test(c)) c = c.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/, "").trim();
+
+      const sliced = sliceBalancedJson(c);
+      if (!sliced) throw new Error("AI không trả đúng định dạng JSON.");
+
+      // Tầng 1: Parse trực tiếp
+      try { return JSON.parse(sliced); } catch (e1) {}
+
+      // Tầng 2: Chuẩn hóa xuống dòng thật, control char và dấu phẩy thừa
+      const clean1 = sanitizeJsonControlChars(sliced);
+      try { return JSON.parse(clean1); } catch (e2) {}
+
+      // Tầng 3: Vá dấu nháy kép " chưa escape lồng bên trong chuỗi
+      const clean2 = sanitizeJsonControlChars(repairInnerJsonQuotes(clean1));
+      try { return JSON.parse(clean2); } catch (e3) {}
+
+      // Tầng 4: Thử cân bằng lại nếu phản hồi bị cắt ngang giữa chuỗi
+      const clean3 = repairTruncatedJson(clean2);
+      try { return JSON.parse(clean3); } catch (e4) {
+        throw new Error("Không đọc được JSON từ AI (" + (e1 && e1.message ? e1.message : "lỗi cú pháp") + ").");
+      }
+    }
+
+    async function callGeminiJSON(promptText, validatorFn) {
+      const strictSuffix = "\n\nQUY TẮC ĐỊNH DẠNG JSON BẮT BUỘC: Chỉ trả về 1 JSON hợp lệ duy nhất; không bọc giải thích thừa; dùng \\n cho xuống dòng bên trong chuỗi; tuyệt đối không dùng dấu nháy kép \" thô bên trong nội dung câu (hãy dùng dấu nháy đơn ' thay thế).";
+      let lastErr = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const res = await callGeminiAPI(promptText + strictSuffix, {
+            jsonMode: true,
+            temperature: attempt === 0 ? 0.45 : 0.25,
+            maxOutputTokens: 8192,
+            returnMeta: true
+          });
+          if (res.finishReason === "MAX_TOKENS") {
+            throw new Error("Phản hồi AI bị cắt ngang do quá dài (MAX_TOKENS).");
+          }
+          const obj = extractJsonSafe(res.text);
+          if (typeof validatorFn === "function") validatorFn(obj);
+          return obj;
+        } catch (err) {
+          lastErr = err;
+          const msg = String((err && err.message) || "");
+          const isApiHardErr = /API Key|401|403|429|quota|billing|key not valid/i.test(msg);
+          if (isApiHardErr || attempt >= 1) throw err;
+        }
+      }
+      throw lastErr || new Error("AI trả về JSON không hợp lệ.");
     }
 
     // --- WRITING EXAM FUNCTIONS ---
@@ -26645,13 +26873,14 @@
         } else {
           prompt = "Hãy tạo 1 đoạn băng Listening VSTEP B1 (thông báo hoặc hội thoại dài 110–150 từ tiếng Anh tự nhiên) kèm đúng 5 câu hỏi trắc nghiệm. CHỈ trả về JSON hợp lệ:\n{\"title\":\"Tiêu đề\",\"script\":\"Toàn bộ transcript tiếng Anh\",\"questions\":[{\"q\":\"Câu hỏi\",\"o\":[\"A\",\"B\",\"C\",\"D\"],\"a\":0,\"e\":\"Giải thích tiếng Việt\"}]}";
         }
-        const reply = await callGeminiAPI(prompt);
-        const obj = extractJsonSafe(reply);
+        const obj = await callGeminiJSON(prompt, function(d) {
+          if (!d || typeof d !== "object") throw new Error("JSON đề thi thử không hợp lệ.");
+          if (kind === "reading" && (!d.passage || !Array.isArray(d.questions) || !d.questions.length)) throw new Error("JSON bài đọc không hợp lệ.");
+          if (kind !== "reading" && (!d.script || !Array.isArray(d.questions) || !d.questions.length)) throw new Error("JSON bài nghe không hợp lệ.");
+        });
         if (kind === "reading") {
-          if (!obj.passage || !Array.isArray(obj.questions)) throw new Error("JSON bài đọc không hợp lệ.");
           mockReading = obj; mockMode = "reading"; mockTimerSec = 900;
         } else {
-          if (!obj.script || !Array.isArray(obj.questions)) throw new Error("JSON bài nghe không hợp lệ.");
           mockListening = obj; mockMode = "listening"; mockTimerSec = 600;
         }
         mockAnswers = {}; mockSubmitted = false; mockShowScript = false;
@@ -26695,9 +26924,9 @@
       renderExamView();
       try {
         const prompt = "Bạn là chuyên gia luyện thi VSTEP B1. Hãy tạo đúng " + aiGenCount + " câu hỏi trắc nghiệm VSTEP B1 mới cho bài học \"" + lesson.title + "\" (Tài liệu: " + refStr + "). Đa dạng dạng câu (grammar, vocab, fill, reading). CHỈ trả về mảng JSON hợp lệ:\n[{\"type\":\"grammar\",\"q\":\"Câu hỏi\",\"o\":[\"A\",\"B\",\"C\",\"D\"],\"a\":0,\"e\":\"Giải thích chi tiết bằng tiếng Việt vì sao đúng và các câu khác sai\"}]";
-        const reply = await callGeminiAPI(prompt);
-        const arr = extractJsonSafe(reply);
-        if (!Array.isArray(arr) || !arr.length) throw new Error("Không đọc được mảng câu hỏi.");
+        const arr = await callGeminiJSON(prompt, function(d) {
+          if (!Array.isArray(d) || !d.length) throw new Error("Không đọc được mảng câu hỏi.");
+        });
         const ts = Date.now();
         const added = [];
         arr.forEach(function(it, idx) {
