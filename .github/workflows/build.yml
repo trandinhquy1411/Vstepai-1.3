@@ -20,42 +20,19 @@ jobs:
 
       - name: Verify index.html syntax & prepare www folder
         run: |
-          set -e
-          SRC_HTML=""
-          if [ -f "index.html" ]; then
-            SRC_HTML="index.html"
-          elif [ -f "Index.html" ]; then
-            SRC_HTML="Index.html"
-          else
-            echo "ERROR: Missing index.html or Index.html in repo root:"
+          SRC_HTML=$(find . -maxdepth 1 -type f -iname "*index.html" | head -n 1)
+          if [ -z "$SRC_HTML" ]; then
+            echo "ERROR: Missing index.html in repo root"
             ls -la
             exit 1
           fi
+          echo "Found HTML file: [$SRC_HTML]"
 
-          grep -qi "</html>" "$SRC_HTML"
+          grep -qi "</html>" "$SRC_HTML" || { echo "ERROR: Missing </html>"; exit 1; }
 
-          node -e '
-            const fs = require("fs");
-            const html = fs.readFileSync(process.argv[1], "utf8");
-            const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
-              .map(m => m[1])
-              .filter(code => code.trim().length > 0);
-            if (scripts.length === 0) {
-              console.log("WARN: No inline <script> block found, skipping Function check");
-            } else {
-              for (const code of scripts) {
-                try {
-                  new Function(code);
-                } catch (e) {
-                  console.log("WARN: Inline script check skipped/failed:", e.message);
-                }
-              }
-            }
-            console.log("OK HTML | 4-skills:", html.includes("renderLesson4SkillsCard"));
-          ' "$SRC_HTML"
-
+          rm -rf www
           mkdir -p www
-          cp "$SRC_HTML" www/index.html
+          cp -f "$SRC_HTML" www/index.html || { echo "ERROR: cp index failed"; exit 1; }
 
           for f in \
             manifest.json manifest.data.js \
@@ -63,11 +40,12 @@ jobs:
             doc-previews.json doc-previews.data.js
           do
             if [ -f "$f" ]; then
-              cp "$f" "www/$f"
+              cp -f "$f" "www/$f" && echo "Copied $f"
             fi
           done
 
           ls -lh www/
+          test -f www/index.html
 
       - name: Initialize Capacitor (Pinned v6)
         run: |
