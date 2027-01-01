@@ -1,7 +1,7 @@
 {
     "schemaVersion":  1,
     "appName":  "VSTEP B1 All-in-One",
-    "generatedAt":  "2026-12-30T22:48:30+07:00",
+    "generatedAt":  "2027-01-01T17:26:45+07:00",
     "packagingPolicy":  {
                             "ipaStrategy":  "metadata_only",
                             "note":  "Không đóng gói thư mục materials/ vào file .ipa. Chỉ đóng gói Index.html, manifest.json, question-bank-ext.json (~2 MB). Audio/PDF phát on-demand qua Base URL hoặc thư mục cục bộ.",
@@ -14,7 +14,11 @@
                             "activeLinkedMB":  1863.4,
                             "dedupSavedMB":  247.1,
                             "activeAssetCount":  164,
-                            "excludedAssetCount":  18
+                            "excludedAssetCount":  18,
+                            "offlineTextPackaged":  true,
+                            "offlineTextDocs":  66,
+                            "scanPdfDocs":  4,
+                            "docPreviewsSizeMB":  2.28
                         },
     "assets":  {
                    "mat_e63f905484":  {
@@ -31,7 +35,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  10124,
+                                          "isScanOnly":  false
                                       },
                    "mat_16e4162999":  {
                                           "id":  "mat_16e4162999",
@@ -47,7 +54,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  40623,
+                                          "isScanOnly":  false
                                       },
                    "mat_afa4fa687a":  {
                                           "id":  "mat_afa4fa687a",
@@ -63,7 +73,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  1877,
+                                          "isScanOnly":  false
                                       },
                    "mat_36933100b4":  {
                                           "id":  "mat_36933100b4",
@@ -79,7 +92,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0,
+                                          "isScanOnly":  true
                                       },
                    "mat_bd4c167b4c":  {
                                           "id":  "mat_bd4c167b4c",
@@ -95,7 +111,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  19805,
+                                          "isScanOnly":  false
                                       },
                    "mat_a7721e4261":  {
                                           "id":  "mat_a7721e4261",
@@ -111,7 +130,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  1741,
+                                          "isScanOnly":  false
                                       },
                    "mat_43f68767ff":  {
                                           "id":  "mat_43f68767ff",
@@ -127,7 +149,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  13194,
+                                          "isScanOnly":  false
                                       },
                    "mat_92c90e96e6":  {
                                           "id":  "mat_92c90e96e6",
@@ -143,7 +168,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  2058,
+                                          "isScanOnly":  false
                                       },
                    "mat_f9438d42c7":  {
                                           "id":  "mat_f9438d42c7",
@@ -159,7 +187,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  5333,
+                                          "isScanOnly":  false
                                       },
                    "mat_74e1ef9eeb":  {
                                           "id":  "mat_74e1ef9eeb",
@@ -175,7 +206,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  14100,
+                                          "isScanOnly":  false
                                       },
                    "mat_f1cf3c355a":  {
                                           "id":  "mat_f1cf3c355a",
@@ -191,7 +225,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  17849,
+                                          "isScanOnly":  false
                                       },
                    "mat_ed006e85b4":  {
                                           "id":  "mat_ed006e85b4",
@@ -207,7 +244,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  4256,
+                                          "isScanOnly":  false
                                       },
                    "mat_6738dfbf75":  {
                                           "id":  "mat_6738dfbf75",
@@ -223,7 +263,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  4408,
+                                          "isScanOnly":  false
                                       },
                    "mat_c860c73f76":  {
                                           "id":  "mat_c860c73f76",
@@ -239,7 +282,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  4085,
+                                          "isScanOnly":  false
                                       },
                    "mat_914ff066bb":  {
                                           "id":  "mat_914ff066bb",
@@ -255,7 +301,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  11448,
+                                          "isScanOnly":  false
                                       },
                    "mat_6107a00a57":  {
                                           "id":  "mat_6107a00a57",
@@ -271,7 +320,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  16590,
+                                          "isScanOnly":  false
                                       },
                    "mat_762283d191":  {
                                           "id":  "mat_762283d191",
@@ -287,7 +339,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  6451,
+                                          "isScanOnly":  false
                                       },
                    "mat_2a5b93953c":  {
                                           "id":  "mat_2a5b93953c",
@@ -303,7 +358,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  953,
+                                          "isScanOnly":  false
                                       },
                    "mat_6cddc5081e":  {
                                           "id":  "mat_6cddc5081e",
@@ -319,7 +377,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  20140,
+                                          "isScanOnly":  false
                                       },
                    "mat_63f541d153":  {
                                           "id":  "mat_63f541d153",
@@ -335,7 +396,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  18612,
+                                          "isScanOnly":  false
                                       },
                    "mat_3841c32ce7":  {
                                           "id":  "mat_3841c32ce7",
@@ -351,7 +415,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  13369,
+                                          "isScanOnly":  false
                                       },
                    "mat_0f7727eff2":  {
                                           "id":  "mat_0f7727eff2",
@@ -367,7 +434,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  1403,
+                                          "isScanOnly":  false
                                       },
                    "mat_fd701a76eb":  {
                                           "id":  "mat_fd701a76eb",
@@ -383,7 +453,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  19612,
+                                          "isScanOnly":  false
                                       },
                    "mat_67e0b91261":  {
                                           "id":  "mat_67e0b91261",
@@ -399,7 +472,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  10397,
+                                          "isScanOnly":  false
                                       },
                    "mat_45ce6c9865":  {
                                           "id":  "mat_45ce6c9865",
@@ -415,7 +491,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  6680,
+                                          "isScanOnly":  false
                                       },
                    "mat_58340ce8f5":  {
                                           "id":  "mat_58340ce8f5",
@@ -431,7 +510,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  8601,
+                                          "isScanOnly":  false
                                       },
                    "mat_64b5fc3d06":  {
                                           "id":  "mat_64b5fc3d06",
@@ -447,7 +529,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  8601,
+                                          "isScanOnly":  false
                                       },
                    "mat_e6cf119962":  {
                                           "id":  "mat_e6cf119962",
@@ -463,7 +548,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  5973,
+                                          "isScanOnly":  false
                                       },
                    "mat_3622068cc9":  {
                                           "id":  "mat_3622068cc9",
@@ -479,7 +567,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  19636,
+                                          "isScanOnly":  false
                                       },
                    "mat_3e4403cb81":  {
                                           "id":  "mat_3e4403cb81",
@@ -495,7 +586,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  980,
+                                          "isScanOnly":  false
                                       },
                    "mat_8cf4b0512a":  {
                                           "id":  "mat_8cf4b0512a",
@@ -511,7 +605,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  876,
+                                          "isScanOnly":  false
                                       },
                    "mat_d69fcf14a8":  {
                                           "id":  "mat_d69fcf14a8",
@@ -527,7 +624,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  5002,
+                                          "isScanOnly":  false
                                       },
                    "mat_2e6952274e":  {
                                           "id":  "mat_2e6952274e",
@@ -543,7 +643,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  10176,
+                                          "isScanOnly":  false
                                       },
                    "mat_1f04759ce8":  {
                                           "id":  "mat_1f04759ce8",
@@ -559,7 +662,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  2765,
+                                          "isScanOnly":  false
                                       },
                    "mat_552b43f148":  {
                                           "id":  "mat_552b43f148",
@@ -575,7 +681,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  8061,
+                                          "isScanOnly":  false
                                       },
                    "mat_872d4d1e16":  {
                                           "id":  "mat_872d4d1e16",
@@ -591,7 +700,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  12520,
+                                          "isScanOnly":  false
                                       },
                    "mat_8bf98b9cff":  {
                                           "id":  "mat_8bf98b9cff",
@@ -607,7 +719,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0,
+                                          "isScanOnly":  true
                                       },
                    "mat_8c9426540b":  {
                                           "id":  "mat_8c9426540b",
@@ -623,7 +738,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  3179,
+                                          "isScanOnly":  false
                                       },
                    "mat_f6d5bd20dc":  {
                                           "id":  "mat_f6d5bd20dc",
@@ -639,7 +757,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  11484,
+                                          "isScanOnly":  false
                                       },
                    "mat_a413c24a17":  {
                                           "id":  "mat_a413c24a17",
@@ -655,7 +776,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  304,
+                                          "isScanOnly":  false
                                       },
                    "mat_760e3c6e68":  {
                                           "id":  "mat_760e3c6e68",
@@ -671,7 +795,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  10626,
+                                          "isScanOnly":  false
                                       },
                    "mat_32d897e69c":  {
                                           "id":  "mat_32d897e69c",
@@ -687,7 +814,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  66377,
+                                          "isScanOnly":  false
                                       },
                    "mat_194a87d32b":  {
                                           "id":  "mat_194a87d32b",
@@ -703,7 +833,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_only",
                                           "excludedReason":  "heavy_video_recording",
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_fe660b0665":  {
                                           "id":  "mat_fe660b0665",
@@ -719,7 +851,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_only",
                                           "excludedReason":  "heavy_video_recording",
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_865a156348":  {
                                           "id":  "mat_865a156348",
@@ -735,7 +869,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_only",
                                           "excludedReason":  "heavy_video_recording",
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_84c8ff043c":  {
                                           "id":  "mat_84c8ff043c",
@@ -751,7 +887,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_only",
                                           "excludedReason":  "heavy_video_recording",
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_a88801b4d2":  {
                                           "id":  "mat_a88801b4d2",
@@ -767,7 +905,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  5668,
+                                          "isScanOnly":  false
                                       },
                    "mat_c46fd68214":  {
                                           "id":  "mat_c46fd68214",
@@ -783,7 +924,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  89702,
+                                          "isScanOnly":  false
                                       },
                    "mat_8efdce0f90":  {
                                           "id":  "mat_8efdce0f90",
@@ -799,7 +943,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  288,
+                                          "isScanOnly":  false
                                       },
                    "mat_1700691738":  {
                                           "id":  "mat_1700691738",
@@ -815,7 +962,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  1139,
+                                          "isScanOnly":  false
                                       },
                    "mat_845b6510b0":  {
                                           "id":  "mat_845b6510b0",
@@ -831,7 +981,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  5667,
+                                          "isScanOnly":  false
                                       },
                    "mat_87e2d425a2":  {
                                           "id":  "mat_87e2d425a2",
@@ -847,7 +1000,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  17174,
+                                          "isScanOnly":  false
                                       },
                    "mat_e899185d44":  {
                                           "id":  "mat_e899185d44",
@@ -863,7 +1019,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  351520,
+                                          "isScanOnly":  false
                                       },
                    "mat_f3cc5aeaba":  {
                                           "id":  "mat_f3cc5aeaba",
@@ -879,7 +1038,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_619925cc6a":  {
                                           "id":  "mat_619925cc6a",
@@ -895,7 +1056,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_941762456b":  {
                                           "id":  "mat_941762456b",
@@ -911,7 +1074,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_9a80991af6":  {
                                           "id":  "mat_9a80991af6",
@@ -927,7 +1092,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_0c8ae8ab1b":  {
                                           "id":  "mat_0c8ae8ab1b",
@@ -943,7 +1110,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_b21bdea907":  {
                                           "id":  "mat_b21bdea907",
@@ -959,7 +1128,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_838b30ed53":  {
                                           "id":  "mat_838b30ed53",
@@ -975,7 +1146,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  349584,
+                                          "isScanOnly":  false
                                       },
                    "mat_d41b93f4b8":  {
                                           "id":  "mat_d41b93f4b8",
@@ -991,7 +1165,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_8042fcc5b1":  {
                                           "id":  "mat_8042fcc5b1",
@@ -1007,7 +1183,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_70210aebf6":  {
                                           "id":  "mat_70210aebf6",
@@ -1023,7 +1201,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_63ca9edd8b":  {
                                           "id":  "mat_63ca9edd8b",
@@ -1039,7 +1219,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_1091fa9b6f":  {
                                           "id":  "mat_1091fa9b6f",
@@ -1055,7 +1237,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_e440597acc":  {
                                           "id":  "mat_e440597acc",
@@ -1071,7 +1255,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_2afed2122b":  {
                                           "id":  "mat_2afed2122b",
@@ -1087,7 +1273,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_a2aae55384":  {
                                           "id":  "mat_a2aae55384",
@@ -1103,7 +1291,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_f6a92289ad":  {
                                           "id":  "mat_f6a92289ad",
@@ -1119,7 +1309,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_9733120c8d":  {
                                           "id":  "mat_9733120c8d",
@@ -1135,7 +1327,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_afa03a1503":  {
                                           "id":  "mat_afa03a1503",
@@ -1151,7 +1345,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_8d464ce57b":  {
                                           "id":  "mat_8d464ce57b",
@@ -1167,7 +1363,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_0c3fdc7cde":  {
                                           "id":  "mat_0c3fdc7cde",
@@ -1183,7 +1381,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_cea02e9357":  {
                                           "id":  "mat_cea02e9357",
@@ -1199,7 +1399,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_808f810314":  {
                                           "id":  "mat_808f810314",
@@ -1215,7 +1417,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_ba6db5bd04":  {
                                           "id":  "mat_ba6db5bd04",
@@ -1231,7 +1435,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_c4919f5972":  {
                                           "id":  "mat_c4919f5972",
@@ -1247,7 +1453,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_71730a4637":  {
                                           "id":  "mat_71730a4637",
@@ -1263,7 +1471,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_9ee254a68a":  {
                                           "id":  "mat_9ee254a68a",
@@ -1279,7 +1489,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_495762d535":  {
                                           "id":  "mat_495762d535",
@@ -1295,7 +1507,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_43e8866f0d":  {
                                           "id":  "mat_43e8866f0d",
@@ -1311,7 +1525,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_ec2fbad54a":  {
                                           "id":  "mat_ec2fbad54a",
@@ -1327,7 +1543,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_989e3e02f4":  {
                                           "id":  "mat_989e3e02f4",
@@ -1343,7 +1561,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_2be77025cb":  {
                                           "id":  "mat_2be77025cb",
@@ -1359,7 +1579,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_e058f9a802":  {
                                           "id":  "mat_e058f9a802",
@@ -1375,7 +1597,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_ad275e65da":  {
                                           "id":  "mat_ad275e65da",
@@ -1391,7 +1615,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_80168a2ac2":  {
                                           "id":  "mat_80168a2ac2",
@@ -1407,7 +1633,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_a2018020b8":  {
                                           "id":  "mat_a2018020b8",
@@ -1423,7 +1651,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_bfca8048f0":  {
                                           "id":  "mat_bfca8048f0",
@@ -1439,7 +1669,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_1c3bb7004e":  {
                                           "id":  "mat_1c3bb7004e",
@@ -1455,7 +1687,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_393ebab445":  {
                                           "id":  "mat_393ebab445",
@@ -1471,7 +1705,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_35e5c35462":  {
                                           "id":  "mat_35e5c35462",
@@ -1487,7 +1723,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_e35d34ebfc":  {
                                           "id":  "mat_e35d34ebfc",
@@ -1503,7 +1741,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_80134172e3":  {
                                           "id":  "mat_80134172e3",
@@ -1519,7 +1759,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_afa294093b":  {
                                           "id":  "mat_afa294093b",
@@ -1535,7 +1777,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_d5f3c02a30":  {
                                           "id":  "mat_d5f3c02a30",
@@ -1551,7 +1795,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_9151176dab":  {
                                           "id":  "mat_9151176dab",
@@ -1567,7 +1813,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_d9352b752c":  {
                                           "id":  "mat_d9352b752c",
@@ -1583,7 +1831,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_b37631860b":  {
                                           "id":  "mat_b37631860b",
@@ -1599,7 +1849,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_ae5ab96782":  {
                                           "id":  "mat_ae5ab96782",
@@ -1615,7 +1867,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_c754668289":  {
                                           "id":  "mat_c754668289",
@@ -1631,7 +1885,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_14177e956c":  {
                                           "id":  "mat_14177e956c",
@@ -1647,7 +1903,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_e837b0c594":  {
                                           "id":  "mat_e837b0c594",
@@ -1663,7 +1921,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_cc9fcd2159":  {
                                           "id":  "mat_cc9fcd2159",
@@ -1679,7 +1939,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_455b3f16f1":  {
                                           "id":  "mat_455b3f16f1",
@@ -1695,7 +1957,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_a84fe362fb":  {
                                           "id":  "mat_a84fe362fb",
@@ -1711,7 +1975,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_08f1e492df":  {
                                           "id":  "mat_08f1e492df",
@@ -1727,7 +1993,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_67763982a0":  {
                                           "id":  "mat_67763982a0",
@@ -1743,7 +2011,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_6a8783be32":  {
                                           "id":  "mat_6a8783be32",
@@ -1759,7 +2029,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_18772bbfca":  {
                                           "id":  "mat_18772bbfca",
@@ -1775,7 +2047,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_e092ac9d44":  {
                                           "id":  "mat_e092ac9d44",
@@ -1791,7 +2065,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_815e6066a2":  {
                                           "id":  "mat_815e6066a2",
@@ -1807,7 +2083,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_0ab22582e0":  {
                                           "id":  "mat_0ab22582e0",
@@ -1823,7 +2101,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_af97ee5776":  {
                                           "id":  "mat_af97ee5776",
@@ -1839,7 +2119,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_448d39ff83":  {
                                           "id":  "mat_448d39ff83",
@@ -1855,7 +2137,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_d91b0785f5":  {
                                           "id":  "mat_d91b0785f5",
@@ -1871,7 +2155,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_6957e94834":  {
                                           "id":  "mat_6957e94834",
@@ -1887,7 +2173,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_64bd5629cc":  {
                                           "id":  "mat_64bd5629cc",
@@ -1903,7 +2191,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_33e9ec53ea":  {
                                           "id":  "mat_33e9ec53ea",
@@ -1919,7 +2209,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_d2a185d921":  {
                                           "id":  "mat_d2a185d921",
@@ -1935,7 +2227,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_9c5793adba":  {
                                           "id":  "mat_9c5793adba",
@@ -1951,7 +2245,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_d03ecdc062":  {
                                           "id":  "mat_d03ecdc062",
@@ -1967,7 +2263,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_73f4b19224":  {
                                           "id":  "mat_73f4b19224",
@@ -1983,7 +2281,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_2ad688e5c5":  {
                                           "id":  "mat_2ad688e5c5",
@@ -1999,7 +2299,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_a1698feef1":  {
                                           "id":  "mat_a1698feef1",
@@ -2015,7 +2317,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_cd74e73658":  {
                                           "id":  "mat_cd74e73658",
@@ -2031,7 +2335,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_3eca671d8e":  {
                                           "id":  "mat_3eca671d8e",
@@ -2047,7 +2353,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_88141678ed":  {
                                           "id":  "mat_88141678ed",
@@ -2063,7 +2371,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_2e34a29739":  {
                                           "id":  "mat_2e34a29739",
@@ -2079,7 +2389,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_cde147c245":  {
                                           "id":  "mat_cde147c245",
@@ -2095,7 +2407,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_7ba9f00651":  {
                                           "id":  "mat_7ba9f00651",
@@ -2111,7 +2425,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_b5eea22146":  {
                                           "id":  "mat_b5eea22146",
@@ -2127,7 +2443,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_1981835c1f":  {
                                           "id":  "mat_1981835c1f",
@@ -2143,7 +2461,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_da295a5922":  {
                                           "id":  "mat_da295a5922",
@@ -2159,7 +2479,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_1168156332":  {
                                           "id":  "mat_1168156332",
@@ -2175,7 +2497,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_4e7899a99f":  {
                                           "id":  "mat_4e7899a99f",
@@ -2191,7 +2515,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_598fd37fce":  {
                                           "id":  "mat_598fd37fce",
@@ -2207,7 +2533,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_0a615ecd48":  {
                                           "id":  "mat_0a615ecd48",
@@ -2223,7 +2551,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_ae2b1ebad4":  {
                                           "id":  "mat_ae2b1ebad4",
@@ -2239,7 +2569,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_45baec749f":  {
                                           "id":  "mat_45baec749f",
@@ -2255,7 +2587,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_d4189d1b56":  {
                                           "id":  "mat_d4189d1b56",
@@ -2271,7 +2605,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_6acb1697dd":  {
                                           "id":  "mat_6acb1697dd",
@@ -2287,7 +2623,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_77715ab68c":  {
                                           "id":  "mat_77715ab68c",
@@ -2303,7 +2641,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_adb2bdc04b":  {
                                           "id":  "mat_adb2bdc04b",
@@ -2319,7 +2659,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  16839,
+                                          "isScanOnly":  false
                                       },
                    "mat_27d309ad18":  {
                                           "id":  "mat_27d309ad18",
@@ -2335,7 +2678,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  12887,
+                                          "isScanOnly":  false
                                       },
                    "mat_04619d70ce":  {
                                           "id":  "mat_04619d70ce",
@@ -2351,7 +2697,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  15066,
+                                          "isScanOnly":  false
                                       },
                    "mat_09cbc3ef5a":  {
                                           "id":  "mat_09cbc3ef5a",
@@ -2367,7 +2716,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  15664,
+                                          "isScanOnly":  false
                                       },
                    "mat_0d76b316ff":  {
                                           "id":  "mat_0d76b316ff",
@@ -2383,7 +2735,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  14604,
+                                          "isScanOnly":  false
                                       },
                    "mat_ca918fa2ac":  {
                                           "id":  "mat_ca918fa2ac",
@@ -2399,7 +2754,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  15916,
+                                          "isScanOnly":  false
                                       },
                    "mat_a8e913b2e4":  {
                                           "id":  "mat_a8e913b2e4",
@@ -2415,7 +2773,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  17790,
+                                          "isScanOnly":  false
                                       },
                    "mat_7d85232807":  {
                                           "id":  "mat_7d85232807",
@@ -2431,7 +2792,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  15375,
+                                          "isScanOnly":  false
                                       },
                    "mat_e1d7b2d663":  {
                                           "id":  "mat_e1d7b2d663",
@@ -2447,7 +2811,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  12628,
+                                          "isScanOnly":  false
                                       },
                    "mat_e311b60eaa":  {
                                           "id":  "mat_e311b60eaa",
@@ -2463,7 +2830,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  11966,
+                                          "isScanOnly":  false
                                       },
                    "mat_8b62aa0871":  {
                                           "id":  "mat_8b62aa0871",
@@ -2479,7 +2849,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  91856,
+                                          "isScanOnly":  false
                                       },
                    "mat_17907028a4":  {
                                           "id":  "mat_17907028a4",
@@ -2495,7 +2868,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  303133,
+                                          "isScanOnly":  false
                                       },
                    "mat_eca56d66c4":  {
                                           "id":  "mat_eca56d66c4",
@@ -2511,7 +2887,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0,
+                                          "isScanOnly":  true
                                       },
                    "mat_102e2ab3a5":  {
                                           "id":  "mat_102e2ab3a5",
@@ -2527,7 +2906,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0,
+                                          "isScanOnly":  true
                                       },
                    "mat_62e1afd370":  {
                                           "id":  "mat_62e1afd370",
@@ -2543,7 +2925,9 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  false,
+                                          "offlineTextChars":  0
                                       },
                    "mat_d9f26fc588":  {
                                           "id":  "mat_d9f26fc588",
@@ -2559,7 +2943,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  26551,
+                                          "isScanOnly":  false
                                       },
                    "mat_59361e771f":  {
                                           "id":  "mat_59361e771f",
@@ -2575,7 +2962,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  25883,
+                                          "isScanOnly":  false
                                       },
                    "mat_ef1dfc3805":  {
                                           "id":  "mat_ef1dfc3805",
@@ -2591,7 +2981,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  315682,
+                                          "isScanOnly":  false
                                       },
                    "mat_a4c28e139c":  {
                                           "id":  "mat_a4c28e139c",
@@ -2607,7 +3000,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  54890,
+                                          "isScanOnly":  false
                                       },
                    "mat_8c1d3dddd2":  {
                                           "id":  "mat_8c1d3dddd2",
@@ -2623,7 +3019,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  12812,
+                                          "isScanOnly":  false
                                       },
                    "mat_c72f156074":  {
                                           "id":  "mat_c72f156074",
@@ -2639,7 +3038,10 @@
                                           "includeInIpa":  false,
                                           "delivery":  "external_ondemand",
                                           "excludedReason":  null,
-                                          "dedupOf":  null
+                                          "dedupOf":  null,
+                                          "hasOfflineText":  true,
+                                          "offlineTextChars":  779,
+                                          "isScanOnly":  false
                                       }
                },
     "lessons":  {
